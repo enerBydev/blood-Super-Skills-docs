@@ -11,9 +11,9 @@ This document separates what exists in `0.1.0` from what is planned for
 | --- | --- | --- |
 | **Monitorear** | `bloodlang monitor [--json] [--fail-on-stale] [--max-age-days N]`; daily monitor workflow with staleness issue | `bloodlang status`, `bloodlang validate`, `index --check` run manually/CI; no `monitor` command or freshness workflow yet. |
 | **Medir** | `bloodlang bench [--json] [--runs N] [--warmup N] [--write-baseline] [--check]`; `shared/bench-baseline.json`; weekly benchmark workflow; eval metrics/baselines | `bloodlang eval` prints pass/fail for 44 cases; no p50/p95 benchmark, no baseline, no metrics JSON yet. |
-| **Trazar** | Run/span context (runId, spanId, parentId); append-only trace JSONL; `bloodlang trace`; CLI and MCP spans with redacted args | No tracing yet; stdout purity of MCP is already tested. |
+| **Trazar** | Run/span context (runId, spanId, parentId); append-only trace JSONL; `bloodlang trace`; CLI and MCP spans with redacted args | No tracing yet; MCP stdout is protocol-only by design, but the current smoke test does not assert purity (planned). |
 | **Observar** | `bloodlang report [--json] [--out <dir>]` (deterministic `health.json` + `health.md`); `bloodlang pipeline [--steps a,b,c] [--json]`; planned `doctor` | Read-only inspection via `status` JSON, `validate` output and `eval` output; no report/pipeline/doctor yet. |
-| **Testear** | `node --test tests/*.test.mjs`; coverage gate; golden/holdout eval baselines; docs audit; CI matrix and workflow policies | 85 tests (64 baseline + 21 governance); 44/44 evals; validate; index --check; docs audit (local); smoke-MCP. No coverage thresholds, holdout, CI matrix or policy tests yet. |
+| **Testear** | `node --test tests/*.test.mjs`; coverage gate; golden/holdout eval baselines; docs audit; CI matrix and workflow policies | 89 tests (64 baseline + 21 governance + 4 install/uninstall e2e); 44/44 evals; validate; index --check; docs audit (local); smoke-MCP (response ids/payloads only). No coverage thresholds, holdout, CI matrix or policy tests yet. |
 
 ## 1. Monitorear
 
@@ -84,9 +84,12 @@ sensitive content.
 - Inspection: `bloodlang trace [runId|--last] [--list] [--json]`.
 - Pipeline: parent run correlates steps and child spans.
 
-**Current (0.1.0):** no trace files or spans are emitted. Existing guarantees:
-MCP stdout carries only JSON-RPC frames and tests assert it; CLI `status` JSON
-is deterministic.
+**Current (0.1.0):** no trace files or spans are emitted. The MCP server is
+designed to write only JSON-RPC frames to stdout (`serve()` writes only protocol
+responses), but the current `tools/smoke-mcp.mjs` only checks the five response
+ids/payloads and ignores stray lines; unit tests call `handleMessage`
+in-process. A strict stdout-purity assertion/test is planned for `v0.2.0`.
+CLI `status` JSON is deterministic.
 
 ## 4. Observar
 
@@ -106,11 +109,12 @@ fail-fast semantics.
   and harness/MCP config detection without failing when configs are absent.
 - Trace inspection via `bloodlang trace` complements health reports.
 
-**Current (0.1.0):** `status`, `validate`, `eval`, `index --check` and
-`tests/governance.test.mjs` are the only observations; there is no report
-artifact or pipeline runner yet. `reports/` is not yet ignored in
-`.gitignore` until the observability issue adds it (with `coverage/` and
-`.bloodlang/`).
+**Current (0.1.0):** `status`, `validate`, `eval`, `index --check`,
+`tests/governance.test.mjs` and `tests/install-uninstall.test.mjs` are the only
+observations; there is no report artifact or pipeline runner yet. The repository
+`.gitignore` already ignores `reports/`, `coverage/` and `.bloodlang/` (and
+`node_modules/`, `.cache/`, `dist/`, `*.log`, `.DS_Store`); this predates the
+observability commands, which are not implemented yet.
 
 ## 5. Testear
 
@@ -130,19 +134,23 @@ artifact or pipeline runner yet. `reports/` is not yet ignored in
 
 **Current (0.1.0):**
 
-- `node --test tests/*.test.mjs`: 85 tests passing (64 baseline + 21
-  governance tests) on the current tree.
+- `node --test tests/*.test.mjs`: 89 tests passing (64 baseline + 21 governance
+  + 4 install/uninstall e2e) on the current tree.
 - `node tools/cli.mjs eval`: 44/44.
 - `node tools/cli.mjs validate`, `index --check`.
 - `node scripts/audit-docs.mjs --require-internal --json`: passes locally.
-- `node tools/smoke-mcp.mjs`: MCP stdio smoke passes.
+- `node tools/smoke-mcp.mjs`: MCP stdio smoke passes (checks five response
+  ids/payloads; does **not** assert stdout purity).
+- `tests/install-uninstall.test.mjs`: install→uninstall e2e in a temporary
+  HOME for opencode (managed symlinks removed, user files/foreign symlinks
+  preserved, CLI symlink only if managed, idempotent).
 
 ## Artifacts: planned vs current
 
 | Artifact | Planned location | Current status |
 | --- | --- | --- |
 | Trace JSONL | `$BLOODLANG_OBSERVABILITY_DIR/traces/...` (default outside package) | Not produced. |
-| Health report | `reports/health.json`, `reports/health.md` | Not produced; `reports/` ignored in a future issue. |
+| Health report | `reports/health.json`, `reports/health.md` | Not produced; `reports/` is already ignored in `.gitignore`. |
 | Benchmark baseline | `shared/bench-baseline.json` | Does not exist. |
 | Eval baselines | `evals/baseline.json`, `evals/baseline-holdout.json` | Do not exist. |
 | Coverage baseline | `shared/quality-baseline.json` | Does not exist. |

@@ -15,8 +15,8 @@ program documents live in the separate private repository
 - **Bundle version:** `0.1.0` (`VERSION`, `package.json`, `.claude-plugin/plugin.json`, `knowledge/manifest.json`).
 - **Next release target:** `v0.2.0` (planned; `0.2.0` is not released yet).
 - **Blood snapshot:** `v0.0.28`, `generatedAt` `2026-12-31T14:43:59.902Z`, 39 registered sources / 16 ingested sources, 491 files, 480 indexed documents, 2523 index sections, 17 official guide cards.
-- **Current verification:** 85 tests (64 baseline at issue #3 close + 21 governance tests in #4); 44/44 evals (24 routing + 20 golden QA); validation OK; deterministic index fresh; MCP stdio smoke OK.
-- **Not implemented yet in 0.1.0 (documented honestly as planned):** coverage thresholds, benchmark baseline, trace/report/pipeline commands, offline provenance `verify`, content `scan`, root file manifest audit, hardened read allowlist/validation, release workflows. See [REQUIREMENTS.md](REQUIREMENTS.md) and [OBSERVABILITY.md](OBSERVABILITY.md) for per-item status.
+- **Current verification:** 89 tests (64 baseline at issue #3 close + 21 governance tests + 4 install/uninstall e2e in #4); 44/44 evals (24 routing + 20 golden QA); validation OK; deterministic index fresh; MCP stdio smoke OK (response ids/payloads only; strict stdout-purity assertion planned).
+- **Not implemented yet in 0.1.0 (documented honestly as planned):** coverage thresholds, benchmark baseline, trace/report/pipeline commands, offline provenance `verify`, content `scan`, root file manifest audit, hardened read allowlist/validation, explicit skill-level untrusted-content instructions, strict stdout-purity assertion, release workflows. See [REQUIREMENTS.md](REQUIREMENTS.md) and [OBSERVABILITY.md](OBSERVABILITY.md) for per-item status.
 
 ## Contents
 

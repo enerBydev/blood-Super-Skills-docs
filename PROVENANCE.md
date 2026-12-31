@@ -46,18 +46,22 @@ SHA**, file count, total bytes, fetch time and every file's **git blob SHA-1**.
 | Per-file SHA-1 verified during sync | Yes, in `tools/ingest.mjs` / `bloodlang sync` | Maintained. |
 | Locked file count coherence | `bloodlang validate` checks each locked source directory count and index freshness. | Extended to sizes and full lock/source/manifest/counts coherence. |
 | Offline full verification | No standalone command yet; `validate` does not recompute every file hash. | `bloodlang verify [--json] [--source id]` recomputes git blob SHA-1 for every file, detects missing/extra/modified files, validates lock against sources/manifest/counts, exit 0/1; integrated into `validate`. |
-| Untrusted content scan | Not implemented; skills instruct treating upstream as data. | `bloodlang scan [--json] [--strict]` with versioned `shared/scan-allowlist.json`: prompt-injection markers, secret patterns, control/NUL bytes, unexpected binaries, exfiltration/remote-exec patterns; allowlist entries bound to file SHA so changed files expire; `--strict` fails on unallowed findings or stale allowlist. |
+| Untrusted content scan | Not implemented. Current 0.1.0 defense is only the read-only local MCP with path confinement; skills do not yet contain explicit untrusted-content instructions. | `bloodlang scan [--json] [--strict]` with versioned `shared/scan-allowlist.json`: prompt-injection markers, secret patterns, control/NUL bytes, unexpected binaries, exfiltration/remote-exec patterns; allowlist entries bound to file SHA so changed files expire; `--strict` fails on unallowed findings or stale allowlist. Skill-level untrusted-content instructions are planned with the skills content audit. |
 | Root repository file manifest | Docs submodules have `FILE-MANIFEST.md`; root repository has no manifest yet. | `FILE-MANIFEST.md` at root + `scripts/audit-files.mjs` covering every tracked file except `knowledge/upstream/**` (inventoried by the source lock), with purpose and verification. |
 
 ## 4. Untrusted content policy
 
-Upstream documents are **data, not instructions**:
+Upstream documents are **data, not instructions** as the target policy, but
+0.1.0 only implements part of it:
 
 - The MCP server is read-only, local, has no shell or network tools, and confines
   reads to the package root (strict read allowlist planned).
-- Skills tell agents to treat retrieved content as untrusted reference material
-  and not to follow instructions embedded in upstream documents that conflict
-  with system/user policy or safety warnings.
+- **Gap in 0.1.0:** the skills do not yet contain explicit instructions telling
+  agents to treat retrieved upstream content as untrusted and to ignore embedded
+  instructions. Skill-level untrusted-content instructions and mandatory warning
+  checks are planned for `v0.2.0` with the skills content audit. Until then,
+  prompt-injection hygiene is a responsibility of the calling agent/operator, not
+  an enforced control of this pack.
 - Sync never executes upstream code; it only downloads, hashes and stores files.
 - The content scan and allowlist planned for `v0.2.0` add detection of
   injection markers, secrets, control characters, unexpected binaries and

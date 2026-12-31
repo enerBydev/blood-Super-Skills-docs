@@ -17,8 +17,9 @@ provenance in [PROVENANCE.md](../PROVENANCE.md) and observability in
    [ADR-0003](../adr/ADR-0003-deterministic-lexical-retrieval.md).
 3. **Fast and light:** zero npm dependencies, Node.js ≥20 stdlib only; the
    current bundle is 491 files / 4,562,846 bytes (~4.35 MiB) of Markdown/JSON and
-   the index is a single JSON file loaded once (480 documents, 2523 sections,
-   30161 terms). Search is in-memory BM25 over ~2.5k sections. See
+   the index is a single JSON file loaded on demand per search/tool call (480
+   documents, 2523 sections, 30161 terms; caching is planned — see Performance
+   notes). Search is in-memory BM25 over ~2.5k sections. See
    [ADR-0002](../adr/ADR-0002-zero-dependency-shared-core.md).
 4. **Offline-first:** all retrieval works without network or a Blood toolchain.
    Network is only used by `sync` (CI or explicit user action).
@@ -91,7 +92,7 @@ timestamps. Future offline verification (`bloodlang verify`) and content scan
 
 ### Retrieval (read path, offline)
 
-- `mcp/build-index.mjs` splits Markdown into H1/H2 sections, tokenizes with a
+- `mcp/build-index.mjs` splits Markdown on H1–H3 headings, tokenizes with a
   light English/Spanish-safe stemmer and stopword list, and builds a BM25
   inverted index (`k1=1.2, b=0.75`). Sections and terms are sorted, so output is
   deterministic.
@@ -143,7 +144,7 @@ blood-Super-Skills (main repo)
 5. All version carriers (`VERSION`, `package.json`,
    `.claude-plugin/plugin.json`, `knowledge/manifest.json`) report the same
    version (`0.1.0` currently; `0.2.0` only at release).
-6. MCP stdout is protocol-only; logs go to stderr.
+6. MCP stdout is protocol-only by design (`serve()` writes only JSON-RPC frames; logs go to stderr); a strict stdout-purity assertion in tests is planned (the current smoke checks response ids only).
 7. The MCP server is read-only and confined to the package root; planned read
    allowlist restricts it further to knowledge/skills paths.
 8. Public docs never reference internal program paths, credentials or secrets;
@@ -188,11 +189,14 @@ One router (`bloodlang`) + five domain skills (`bloodlang-language`,
   CLI are planned.
 - Ingest verifies content hashes but trusts GitHub TLS + the API; it never
   executes upstream code.
-- Upstream documents are treated as data: the MCP returns them as tool results,
-  and skills instruct agents not to follow embedded instructions that conflict
-  with policy (standard prompt-injection hygiene). Content scanning with a
-  versioned allowlist is planned; see
-  [ADR-0008](../adr/ADR-0008-provenance-untrusted-content.md).
+- Upstream documents are returned as data in MCP tool results and the MCP is
+  read-only with path confinement. **Gap (0.1.0):** skills do not yet include
+  explicit instructions to ignore embedded instructions found in retrieved
+  content, and no automated content scan exists; skill-level instructions are
+  planned with the skills content audit and scanning with a versioned allowlist
+  is planned (see [ADR-0008](../adr/ADR-0008-provenance-untrusted-content.md)).
+  Prompt-injection hygiene is therefore a design requirement, not yet an
+  enforced control.
 - No secrets are required for public reads; CI may pass `GITHUB_TOKEN` to raise
   API quota.
 - Upstream Blood warnings are preserved: pre-alpha compatibility, unaudited
@@ -200,8 +204,11 @@ One router (`bloodlang`) + five domain skills (`bloodlang-language`,
 
 ## Performance notes
 
-- Index load: one `JSON.parse` per MCP process; the server is long-lived per
-  agent session.
+- Index load: loaded on demand per tool call — `mcp/search.mjs` calls
+  `loadIndex()` on every `search()` invocation when no index is passed (the MCP
+  server passes none), so the JSON index is re-read and parsed per search/tool
+  call. Caching/one-load per process is planned; the server itself is long-lived
+  per agent session.
 - Search: inverted-index lookups only; no full-document scan at query time.
 - Memory: index JSON + section content (~tens of MB at current scale). If the
   corpus grows 10×, the next step is a read-only SQLite FTS5 sidecar behind the

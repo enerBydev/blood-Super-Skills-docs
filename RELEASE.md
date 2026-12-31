@@ -52,8 +52,9 @@ Promotion flow:
    and run the release workflow.
 6. Back-merge `main` into `develop` after release and delete the temporary
    `staging` branch.
-7. Update the `enerBydev/MySuperSkills` aggregator submodule to the new
-   `develop` commit.
+7. Update the `enerBydev/MySuperSkills` aggregator submodule at path
+   `blood-Super-Skills` (tracking branch `develop`) to the release commit merged
+   and back-merged into `develop`, then commit the new gitlink.
 
 Branch protection, PR policy checks and the staging/release workflows are
 planned for `v0.2.0`; they are not active in `0.1.0`.
@@ -95,7 +96,8 @@ Documentation lives in two submodules: `docs/public` (HTTPS, public) and
 - [ ] `SHA256SUMS` and SBOM generated and attached to the GitHub Release.
 - [ ] Docs public/internal synced to real command outputs and current status.
 - [ ] `main` merged from `develop`/`staging`, tagged `v0.2.0`, back-merged to
-      `develop`, `staging` deleted, aggregator submodule updated.
+      `develop`, `staging` deleted, aggregator submodule `blood-Super-Skills`
+      (branch `develop`) updated to the merged release commit.
 
 ## 6. Current release state (honest)
 

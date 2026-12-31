@@ -30,7 +30,7 @@ All harnesses receive the six skill directories (`bloodlang`,
 ./install.sh --mcp                            # also run tools/register-mcp.mjs opencode codex claude
 ./install.sh --check                          # Node version, validate, status
 ./install.sh --no-bin                         # skip CLI symlink
-./install.sh --uninstall                      # remove managed symlinks (MCP entries manually)
+./install.sh --uninstall                      # remove managed symlinks only (MCP entries manually)
 ./install.sh --force                          # replace existing non-symlink skill dirs
 ```
 
@@ -39,17 +39,26 @@ Installer guarantees in `0.1.0`:
 - Requires Node.js ≥20 and checks it before making changes.
 - Never overwrites an existing non-symlink skill directory without `--force`.
 - Re-running is idempotent for already-correct symlinks.
-- Uninstall only removes symlinks that point into a `blood-super-skill/skills/*`
-  path and the CLI symlink.
+- Uninstall removes a skill symlink only when its target is exactly
+  `<root>/skills/<skill-name>` (the managed link created by this clone, regardless
+  of the clone directory name). A symlink at a managed name that points elsewhere
+  is skipped with a warning; user files and foreign symlinks are preserved.
+- Uninstall removes the CLI symlink `$BLOODLANG_BIN_DIR/bloodlang` only when its
+  target is exactly `<root>/tools/cli.mjs`; a foreign CLI symlink is preserved.
+  Re-running `--uninstall` is idempotent.
+- MCP config entries are not removed by `--uninstall` (remove them manually).
 - Prints rendered MCP snippets with the absolute package root (placeholders
   `__BLOOD_SKILL_ROOT__` are replaced in output; no files are modified for
   MCP unless `--mcp` is passed).
 - Hints if `~/.local/bin` is not on `PATH`.
 
-Planned hardening: end-to-end tests in a temporary `HOME`, `--help` coverage,
-idempotency guarantees tested in CI, and stricter `register-mcp` behavior
-(`cursor` target, JSONC/TOML-safe edits, `.bak-bloodlang*` backups and
-`--dry-run`).
+Installer tests in `0.1.0`: `tests/install-uninstall.test.mjs` runs
+install→uninstall e2e in a temporary `HOME`/`BLOODLANG_BIN_DIR` for opencode
+(`--no-bin` plus CLI-symlink cases), covering idempotency and preservation of
+user files/foreign symlinks. Planned hardening: full five-harness e2e tests in a
+temporary `HOME`, `--help` coverage, CI execution, and stricter
+`register-mcp` behavior (`cursor` target, JSONC/TOML-safe edits,
+`.bak-bloodlang*` backups and `--dry-run`).
 
 ## 3. MCP registration helper (`tools/register-mcp.mjs`)
 
@@ -57,15 +66,18 @@ idempotency guarantees tested in CI, and stricter `register-mcp` behavior
 node tools/register-mcp.mjs [opencode] [codex] [claude]   # default: opencode
 ```
 
-- `opencode`: edits `~/.config/opencode/opencode.json`, sets
-  `mcp.servers.bloodlang`, backs up an existing file to
-  `<path>.bak-bloodlang`.
+- `opencode`: reads and parses an existing `~/.config/opencode/opencode.json`
+  first (malformed JSON aborts before any backup or write), then backs up an
+  existing file to `<path>.bak-bloodlang` and writes the updated config setting
+  `mcp.servers.bloodlang`.
 - `codex`: appends a marked `[mcp_servers.bloodlang]` block to
-  `~/.codex/config.toml` if not already present, with backup of an existing file.
+  `~/.codex/config.toml` if not already present; if the file exists it backs it
+  up to `<path>.bak-bloodlang` before appending.
 - `claude`: runs `claude mcp add --scope user bloodlang node <server>` if the
   `claude` CLI is on `PATH`; otherwise prints the `.mcp.json` snippet.
-- Unknown targets print a message; current JSON parsing assumes valid JSON for
-  OpenCode (backup first; hardened JSONC/TOML handling is planned).
+- Unknown targets print a message; OpenCode JSON parsing assumes valid JSON
+  (a backup is taken after successful parsing and before writing; hardened
+  JSONC/TOML handling is planned).
 
 ## 4. Verify a harness installation
 
@@ -73,7 +85,7 @@ node tools/register-mcp.mjs [opencode] [codex] [claude]   # default: opencode
 node tools/cli.mjs status                 # version, Blood pin, counts, index
 node tools/cli.mjs validate               # bundle, skills, routing, guides, index
 node tools/cli.mjs guide list             # 17 guide topics
-node tools/smoke-mcp.mjs                  # MCP stdio handshake end-to-end
+node tools/smoke-mcp.mjs                  # MCP stdio smoke (response ids/payloads; strict stdout-purity check planned)
 ```
 
 Or start the MCP server manually and send one JSON-RPC line:
@@ -87,10 +99,12 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | nod
 - Skills follow the Agent Skills layout: `skills/<name>/SKILL.md` with
   frontmatter `name` matching the directory and a sufficiently descriptive
   `description`.
-- MCP server contract: newline-delimited JSON-RPC 2.0 on stdio, stdout
-  protocol-only; see [API.md](API.md).
+- MCP server contract: newline-delimited JSON-RPC 2.0 on stdio; protocol-only
+  stdout is a design requirement of `serve()` (strict purity assertion in tests
+  is planned); see [API.md](API.md).
 - Knowledge is offline and read-only at runtime; syncing is a separate explicit
   operation (`bloodlang sync`) or CI workflow.
 - Warnings (Blood pre-alpha, crypto/TLS unaudited, ownership gaps, no external
   PRs to `anomalyco/blood`) are repeated in skills and must be preserved in any
-  adapter or harness prompt.
+  adapter or harness prompt. Explicit skill instructions to ignore embedded
+  instructions in retrieved upstream content are planned (not present yet).

@@ -27,12 +27,15 @@ injection). Secrets or malicious content could hide in upstream files.
 - **Offline verification (planned):** `bloodlang verify` recomputes hashes for
   every locked file, detects missing/extra/modified files and checks lock
   coherence with sources, manifest and counts.
-- **Untrusted content:** upstream text is data, not instructions. The MCP server
-  is read-only with path confinement; skills instruct agents not to follow
-  embedded instructions conflicting with policy. A content scan
+- **Untrusted content (target policy, partially implemented in 0.1.0):**
+  upstream text is data, not instructions. Current 0.1.0 provides a read-only
+  local MCP with path confinement. **Gap:** skills do not yet contain explicit
+  instructions to ignore embedded instructions in retrieved content, and no
+  content scan is implemented. Skill-level untrusted-content instructions and
+  warning checks are planned with the skills content audit. A content scan
   (`bloodlang scan --strict`) with a versioned allowlist bound to file SHA-1
-  detects injection markers, secrets, control/NUL bytes, unexpected binaries and
-  suspicious execution/exfiltration patterns (planned).
+  detecting injection markers, secrets, control/NUL bytes, unexpected binaries
+  and suspicious execution/exfiltration patterns is planned.
 - **No LLM in the pipeline:** sync copies, verifies and indexes; it does not
   summarize or invent content. Each source keeps its license and attribution.
 - **Root file audit (planned):** a root `FILE-MANIFEST.md` plus
@@ -48,4 +51,5 @@ injection). Secrets or malicious content could hide in upstream files.
   unaudited, the ownership checker has gaps, and no external PRs may be opened
   against `anomalyco/blood`.
 - Until the offline verify and scan commands land, provenance is enforced at
-  sync/validate time and content scanning is an explicit gap, not a claim.
+  sync/validate time; content scanning and explicit skill-level untrusted-content
+  instructions are explicit gaps, not claims.

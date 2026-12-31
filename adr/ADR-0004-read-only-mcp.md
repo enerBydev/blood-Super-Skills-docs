@@ -36,5 +36,12 @@ processed sequentially. Tool schemas declare additionalProperties: false.
   no read allowlist yet; a strict allowlist (`knowledge/upstream/`,
   `knowledge/community/`, `knowledge/PROVENANCE.md`, `skills/`,
   `guide/<topic>`) and strict argument validation are planned hardening.
-- Protocol stdout purity must stay tested (smoke test and unit tests).
+- Protocol stdout purity is a design requirement (`serve()` writes only
+  JSON-RPC frames and diagnostics go to stderr). A strict stdout-purity
+  assertion/test is planned; the current `tools/smoke-mcp.mjs` only checks the
+  five response ids and ignores stray lines, and unit tests call
+  `handleMessage` in-process.
+- Untrusted-content handling beyond read-only MCP/path confinement (explicit
+  skill instructions and content scanning) is not implemented in 0.1.0; see
+  [ADR-0008](ADR-0008-provenance-untrusted-content.md).
 - Remote/multi-user MCP is explicitly out of scope.

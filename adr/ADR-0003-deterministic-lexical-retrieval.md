@@ -14,7 +14,7 @@ sections, small enough for an in-memory index.
 
 ## Decision
 
-Build a deterministic BM25 index over H1/H2 Markdown sections:
+Build a deterministic BM25 index over Markdown sections split on H1–H3 headings:
 
 - `mcp/build-index.mjs` sections documents, tokenizes with a light
   English/Spanish-safe stemmer and stopword list, sorts sections and terms, and
@@ -33,8 +33,11 @@ Build a deterministic BM25 index over H1/H2 Markdown sections:
   assert canonical answers surface.
 - Retrieval quality is bounded by lexical matching; golden QA and holdout evals
   measure it and guard regressions when the harness exists.
-- Index load is one JSON parse per process; memory grows with the corpus. If the
-  corpus grows ~10×, the planned escape hatch is a read-only SQLite FTS5 sidecar
-  behind the same `search()` interface, preserving the contract.
+- Index load is on demand per search/tool call: `mcp/search.mjs` calls
+  `loadIndex()` on each `search()` when no index is supplied (the MCP server
+  supplies none), so caching/one-load per process is planned. Memory grows with
+  the corpus. If the corpus grows ~10×, the planned escape hatch is a read-only
+  SQLite FTS5 sidecar behind the same `search()` interface, preserving the
+  contract.
 - Contributors must not introduce non-deterministic data (timestamps, unordered
   maps) into indexed sections or result ordering.
