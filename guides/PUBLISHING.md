@@ -45,13 +45,29 @@ absolute symlinks).
 
 ## 4. Release flow
 
-1. Land changes on `dev` or `main` (CI must be green).
-2. Bump `VERSION`, `package.json#version`, `.claude-plugin/plugin.json#version`.
-3. Update `CHANGELOG.md`.
-4. Tag `vX.Y.Z` and create a GitHub Release (optionally attach a tarball of the
-   repo; the committed `knowledge/` makes it self-contained).
-5. In `MySuperSkills`: `git submodule update --remote blood-super-skill` then
-   commit the new gitlink.
+Branch model: `issue/*` branches merge into `develop`; `staging` is a
+temporary release-candidate branch created from `develop`; `main` only
+receives `develop`, `staging` or `hotfix/*` PRs (see
+[adr/ADR-0006-branch-model.md](../adr/ADR-0006-branch-model.md) and
+[RELEASE.md](../RELEASE.md)). The current `0.1.0` state and the target
+`v0.2.0` flow are documented in [RELEASE.md](../RELEASE.md); automation
+workflows and branch protection are planned for `v0.2.0`.
+
+1. Land changes through issue PRs into `develop` (CI must be green).
+2. Build a release candidate on the temporary `staging` branch from `develop`
+   and run the full release-candidate gate.
+3. Bump `VERSION`, `package.json#version`, `.claude-plugin/plugin.json#version`
+   and `knowledge/manifest.json#bundleVersion` together (currently `0.1.0`;
+   `0.2.0` only at release).
+4. Update `CHANGELOG.md` (Keep a Changelog; `[Unreleased]` until release, then
+   `## [0.2.0] - 2026-12-31`).
+5. Merge the release PR into `main`, tag `vX.Y.Z` and create a GitHub Release
+   (target: tarball, `SHA256SUMS` and SBOM attached; committed `knowledge/`
+   makes the repo self-contained). No npm publish is required for the release;
+   the npm workflow is dry-run by default.
+6. Back-merge `main` into `develop` and delete the temporary `staging` branch.
+7. In `MySuperSkills`: update the `blood-super-skill` submodule to the release
+   commit and commit the new gitlink.
 
 ## 5. Trigger a knowledge sync immediately
 

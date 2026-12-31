@@ -37,7 +37,11 @@ when the sync ran.
 
 A human/agent reviews the PR (upstream is pre-alpha: read the release notes in
 `knowledge/upstream/blood-core/releases/`), updates `CHANGELOG.md` when skill
-behavior changed, and merges. Scheduled workflows run from the repository's
+behavior changed, and merges. Current `0.1.0` state: the workflow opens its PR
+against the repository default branch (`main`), has no failure-issue handling
+and does not run docs/provenance/scan gates yet; moving sync PRs to `develop`
+and adding failure/staleness workflows are planned for `v0.2.0` (see
+[RELEASE.md](../RELEASE.md)). Scheduled workflows run from the repository's
 default branch after first publish.
 
 ## Rollback
