@@ -48,7 +48,7 @@ submodule only (never `docs/internal`), deploying on pushes to `main`. Before
 expecting a deployed site, the repository owner must enable it:
 **Settings → Pages → Build and deployment → Source: GitHub Actions**. Pages is
 not enabled automatically by merging the workflow; record enablement in the
-internal operations evidence when done.
+release operations notes when done.
 
 ## 4. Apply branch protection
 
@@ -93,8 +93,8 @@ receives `develop`, `staging` or `hotfix/*` PRs (see
 2. Create temporary `staging` from `develop` and let `staging.yml` run the full
    release-candidate gate, producing the `release-candidate` artifact.
 3. Ensure `VERSION`, `package.json#version`, `.claude-plugin/plugin.json#version`
-   and `knowledge/manifest.json#bundleVersion` are `0.2.0` (already done in
-   ISS-010).
+   and `knowledge/manifest.json#bundleVersion` are `0.2.0` (synchronized in the
+   v0.2.0 release flow).
 4. `CHANGELOG.md` has `## [0.2.0] - 2027-01-01` (Keep a Changelog) and a
    non-empty `[Unreleased]` section.
 5. Merge the release PR into `main` (squash). Tag `v0.2.0` and push the tag;

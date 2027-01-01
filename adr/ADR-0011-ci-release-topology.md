@@ -42,8 +42,17 @@ non-goals such as real npm publishing without credentials.
   `knowledge-sync` label, `sync-failure` issue, best-effort CI dispatch),
   daily `monitor.yml` (staleness issue/artifact), weekly `benchmark.yml`
   (artifact), `docs.yml` (public docs Pages build/deploy on `main`),
-  `codeql.yml`, `scorecard.yml`, `dependency-review.yml`, Dependabot; all
-  actions pinned to 40-hex SHAs.
+  `codeql.yml`, `scorecard.yml`, `dependency-review.yml` (read-only; skips the
+  review action with an explicit notice while `package.json` declares zero
+  dependencies and runs `fail-on-severity: high` once dependencies are added),
+  Dependabot; all actions pinned to 40-hex SHAs. Permissions are least
+  privilege at workflow/job scope: read-only top-level for CI, PR policy,
+  staging, benchmark, docs, CodeQL, Scorecard, dependency-review and
+  publish-npm; write scopes only where required (`blood-sync`
+  contents/pull-requests/issues, `monitor` issues, `release` contents,
+  `sync-main-to-develop` contents/pull-requests, `docs` deploy pages + id-token,
+  `codeql` analyze security-events, `scorecard` analysis security-events +
+  id-token, `publish-npm` publish job id-token only).
 - **Release engineering (`check-version.mjs`, `release.yml`,
   `publish-npm.yml`):** `check-version` enforces four carriers, changelog
   section (fence-aware) and non-empty Unreleased + `--tag`; `release.yml` runs on
@@ -62,6 +71,6 @@ non-goals such as real npm publishing without credentials.
 - Release tags stay a human decision (workflow never creates tags), artifacts are
   reproducible and verified, and npm publication is decoupled from the GitHub
   release.
-- Known residuals (sync CI dispatch best-effort, release-notes extraction not
+- Known limitations (sync CI dispatch best-effort, release-notes extraction not
   fence-aware, SC2034 unused variable warning, hotfix bootstrap window) are
-  tracked internally with severity and closure notes.
+  documented as known limitations.

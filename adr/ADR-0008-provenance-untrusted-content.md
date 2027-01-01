@@ -51,4 +51,4 @@ injection). Secrets or malicious content could hide in upstream files.
   unaudited, the ownership checker has gaps, and no external PRs may be opened
   against `anomalyco/blood`.
 - Residual scanner heuristic limits (remote-exec wrappers, Unicode combining)
-  are recorded in the internal risk register with closure plans.
+  are documented as known limitations with improvement plans.

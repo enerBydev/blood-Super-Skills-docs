@@ -215,7 +215,9 @@ GitHub Actions (13 workflows + Dependabot; all actions SHA-pinned):
 | `docs.yml` | Public docs audit, Jekyll build and GitHub Pages deploy on `main` (requires Pages enabled by operator). |
 | `release.yml` | Tag `v*` / dispatch: full gate + tarball + `SHA256SUMS` + deterministic SBOM + GitHub Release with asset verification. |
 | `publish-npm.yml` | Manual npm dry-run by default; real publish requires `NPM_TOKEN` and OIDC. |
-| `codeql.yml`, `scorecard.yml`, `dependency-review.yml` | Security analysis and supply-chain checks. |
+| `codeql.yml`, `scorecard.yml`, `dependency-review.yml` | CodeQL analysis, OpenSSF Scorecard and dependency review; dependency review skips the action with an explicit notice while `package.json` declares zero dependencies and runs `fail-on-severity: high` when dependencies are added. |
+
+Permissions follow least privilege at workflow and job scope: read-only top-level for verification, PR policy, staging, benchmark, docs, CodeQL, Scorecard, dependency-review and publish-npm, with write scopes only where required (`blood-sync` contents/pull-requests/issues, `monitor` issues, `release` contents, `sync-main-to-develop` contents/pull-requests, `docs` deploy pages/id-token, `codeql` analyze security-events, `scorecard` analysis security-events/id-token, `publish-npm` publish id-token).
 
 See [RELEASE.md](../RELEASE.md) and
 [ADR-0011](../adr/ADR-0011-ci-release-topology.md).

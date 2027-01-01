@@ -32,7 +32,7 @@ node scripts/check-version.mjs --tag v0.2.0 --json
 | No docs submodules | 354 pass + 13 explicit skips |
 | Public docs only (`docs/public`) | 360 pass + 7 explicit skips |
 | CI matrix | Ubuntu Node 20, 22, 24 + macOS Node 22 (`verify` job); coverage/package/bench on Node 24; docs on Node 22 |
-| Coverage gate | thresholds 90% lines / 79% branches / 92% functions; measured 93.49–93.53% / 84.52–84.68% / 95.82% over 20 instrumented files (Node ≥22); 3 coverage-gate tests skip on Node <22 |
+| Coverage gate | thresholds 90% lines / 79% branches / 92% functions met; observed ~93.4–93.6% lines / ~84.4–84.7% branches / ~95.8% functions across runs over 20 instrumented files (Node ≥22); stored baseline counts unchanged; 3 coverage-gate tests skip on Node <22 |
 | Eval gate | golden 109 routing + 75 QA = 184/184 (MRR 0.876889, recall@k 1); holdout 8 routing + 8 QA = 16/16 (MRR 1); `eval --check --holdout` passes (200 total executed with holdout) |
 | Provenance/scan/audit | verify 491/491 files (16 sources, 4,562,846 bytes); scan 492 files / 6 allowlisted / 0 unresolved / 0 stale; audit:files 123 rows over 123 tracked files (491 upstream excluded) |
 | Package smoke | real `npm pack` → 567 files, ~4.48 MB tarball; excludes `docs/internal`, tests, evals, reports, `.git`, backups, author-local paths; runs packaged CLI + MCP |
@@ -57,12 +57,12 @@ PyYAML workflow parse checks skip only if `python3` with PyYAML is unavailable
 | `tests/provenance.test.mjs` | SHA-1 verification, tampering/missing/extra/symlink/stray top-level, unsafe source ids, malformed lock/manifest/`_meta`, coherence errors. |
 | `tests/scan.test.mjs` | Every scan rule, NFKC/homoglyph/format-char normalization, continuations, remote-exec wrappers, global secret redaction, fail-closed roots, allowlist expiry/stale, strict CLI exit codes. |
 | `tests/file-manifest.test.mjs` | Manifest parsing, coverage against `git ls-files`, ghost/missing/duplicate/placeholder/generic rows, verification command validation, symlink/directory replacement, upstream lock coherence. |
-| `tests/install.test.mjs`, `tests/install-uninstall.test.mjs` | Real bash e2e in temporary `HOME`/`XDG_CONFIG_HOME`/`BLOODLANG_BIN_DIR`: five harnesses, six symlinks each, idempotency, `--help`, flags/exit codes, `--project --mcp` rejection, foreign symlink/file preservation, `--uninstall`, CLI link only when managed, bash 3.2 portable array fill. |
+| `tests/install.test.mjs`, `tests/install-uninstall.test.mjs` | Real bash e2e in temporary `HOME`/`XDG_CONFIG_HOME`/`BLOODLANG_BIN_DIR`: five harnesses, six symlinks each, idempotency, `--help`, flags/exit codes, `--project --mcp` rejection, foreign symlink/file preservation, `--uninstall`, CLI link only when managed. The install tests run under the host bash (bash 5 in dev/CI); bash 3.2 portability is enforced statically in `tests/repo-policy.test.mjs` (no bash-4-only `mapfile` builtin). |
 | `tests/register-mcp.test.mjs`, `tests/doctor.test.mjs`, `tests/smoke-mcp.test.mjs` | Four harnesses incl. Cursor `~/.cursor/mcp.json`; backups `.bak-bloodlang`/`.N` only on change; `--dry-run`; JSONC parsing; managed Codex TOML block, existing TOML forms not duplicated, malformed configs fail closed; symlinked entrypoints; doctor JSON determinism/no timestamps/no HOME leak; smoke full handshake and strict stdout purity/stderr/close failures. |
 | `tests/package.test.mjs` | Real `npm pack` to temp dir, tarball content assertions, exclusions, extracted CLI (status/search/read allowlist/doctor) and MCP smoke, author-local path scan. |
 | `tests/observability.test.mjs`, `tests/pipeline.test.mjs` | Run/span parent-child traces, JSONL validity, redaction/sanitization, metrics, monitor checks/fixtures, bench shape/policy/check attempts, byte-identical reports, fail-fast pipeline, MCP traces, strict stdout purity. |
 | `tests/docs-audit.test.mjs`, `tests/governance.test.mjs` | Fixture and real-repo docs audit (manifests, links, symlinks, placeholders, .gitmodules, public-only/require-internal); governance files/templates/warnings/versions/ADR index/links/secrets; public and internal docs consistency. |
-| `tests/pr-policy.test.mjs`, `tests/repo-policy.test.mjs`, `tests/repo-file-integrity.test.mjs` | Conventional commits/issue/topology policy; real-git bootstrap and workflow-guard simulations (base lacks script, fork refusal, policy-change label); static+parsed YAML policy over all workflows (triggers, permissions, concurrency, SHA pins); LICENSE/.gitignore/.gitmodules/adapters/PROVENANCE/workflow integrity. |
+| `tests/pr-policy.test.mjs`, `tests/repo-policy.test.mjs`, `tests/repo-file-integrity.test.mjs` | Conventional commits/issue/topology policy; real-git bootstrap and workflow-guard simulations (base lacks script, fork refusal, policy-change label); static+parsed YAML policy over all workflows (triggers, permissions, concurrency, SHA pins) including the static bash 3.2 portability guard for `install.sh`; LICENSE/.gitignore/.gitmodules/adapters/PROVENANCE/workflow integrity. |
 | `tests/automation-policy.test.mjs` | Security/release/automation workflow policy, `check-version` fixtures/CLI, version/changelog/tag parsing. |
 
 ## 4. Test strategy
@@ -100,9 +100,13 @@ PyYAML workflow parse checks skip only if `python3` with PyYAML is unavailable
   `scripts/{audit-docs,audit-files,check-pr-policy,check-version}.mjs`,
   `tools/{cli,evals,ingest,lib,provenance,scan}.mjs`,
   `tools/lib/observability.mjs`, `tools/observability/{bench,checks,monitor,pipeline,report,trace}.mjs`.
-- **Baseline and thresholds:** measured baseline recorded without timestamps;
+- **Baseline and thresholds:** stored baseline counts recorded without timestamps
+  (92.90% lines / 83.49% branches / 95.47% functions at baseline-setting time);
   thresholds **90% lines / 79% branches / 92% functions** derived by rounding
-  down from the measured baseline. Current measured run: **93.53% lines / 84.68% branches / 95.82% functions** (parallel reruns vary slightly; observed range 93.49–93.53% lines / 84.52–84.68% branches / 95.82% functions).
+  down from that baseline. Later full-suite runs vary with run and machine load
+  at roughly **93.4–93.6% lines / 84.4–84.7% branches / 95.8% functions**; all
+  observed runs stay above the thresholds and the stored baseline counts and
+  thresholds are unchanged.
 - **Fail-closed behavior:** the runner fails if no files match, if the
   `instrumented` list drifts from measured files, or if `NODE_OPTIONS` /
   `NODE_V8_COVERAGE` try to inject coverage options. Lowering thresholds
@@ -139,6 +143,16 @@ PyYAML workflow parse checks skip only if `python3` with PyYAML is unavailable
   (public-only audit); `bench` (measure + `--check`, artifact).
 - Scheduled/security workflows: daily monitor, weekly benchmark, blood-sync PRs,
   CodeQL, Scorecard, dependency-review, Dependabot. See [RELEASE.md](RELEASE.md).
+- Permissions are least-privilege at workflow and job scope: read-only
+  top-level permissions for `ci`, `pr-policy`, `staging`, `benchmark`, `docs`,
+  `codeql`, `scorecard`, `dependency-review` and `publish-npm`; write scopes only
+  where required (`blood-sync` contents/pull-requests/issues, `monitor` issues,
+  `release` contents, `sync-main-to-develop` contents/pull-requests, `docs`
+  deploy pages/id-token, `codeql` analyze security-events, `scorecard` analysis
+  security-events/id-token, `publish-npm` publish id-token).
+  `dependency-review.yml` skips the review action with an explicit notice while
+  `package.json` declares zero dependencies and runs `fail-on-severity: high`
+  once dependencies are added.
 
 ## 8. Documentation audit
 
@@ -147,8 +161,7 @@ PyYAML workflow parse checks skip only if `python3` with PyYAML is unavailable
 - The audit validates `.gitmodules` exact URLs/sections, required files, 100%
   `FILE-MANIFEST.md` coverage, relative links, symlink escapes and prose
   placeholder markers; Markdown anchors and superproject `docs/README.md` links
-  are covered by governance tests instead (residual limitation documented in
-  the internal risk register).
+  are covered by governance tests instead (documented as a known limitation).
 
 ## 9. Untrusted content policy
 

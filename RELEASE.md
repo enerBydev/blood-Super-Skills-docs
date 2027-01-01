@@ -134,8 +134,9 @@ the tag detached; permissions `contents: write`; runs:
   needs no token and no OIDC: runs `check-version`, `npm pack --dry-run` and
   asserts required files present and forbidden paths absent.
 - Real publish (`dry_run=false`) requires repository secret `NPM_TOKEN`;
-  without it the job fails clearly. The `publish` job alone has
-  `id-token: write` for `npm publish --provenance --access public` (Node 24).
+  without it the job fails clearly. Within `publish-npm.yml`, only the
+  `publish` job has `id-token: write` for `npm publish --provenance --access public`
+  (Node 24); the `mode` and `dry-run` jobs stay read-only.
 - **`NPM_TOKEN` is not configured; no npm package has been published.** Real npm
   publication is **not** a `v0.2.0` release requirement.
 
@@ -160,7 +161,19 @@ expecting a deployed site.
 - `monitor.yml`: daily freshness monitor with `staleness` issue and artifact.
 - `benchmark.yml`: weekly benchmark measurement + `--check` with artifact.
 - `codeql.yml`, `scorecard.yml`, `dependency-review.yml` + Dependabot config:
-  static analysis, supply-chain scorecard and dependency review (zero deps).
+  CodeQL analysis, OpenSSF Scorecard and dependency review.
+  `dependency-review.yml` runs on pull requests with read-only permissions and
+  skips the review action with an explicit notice while `package.json` declares
+  zero dependencies; it runs `fail-on-severity: high` as soon as dependencies
+  are added.
+- Permissions follow least privilege at workflow and job scope: read-only
+  top-level permissions for `ci`, `pr-policy`, `staging`, `benchmark`, `docs`,
+  `codeql`, `scorecard`, `dependency-review` and `publish-npm`; write scopes only
+  where required (`blood-sync`: contents/pull-requests/issues; `monitor`: issues;
+  `release`: contents; `sync-main-to-develop`: contents/pull-requests; `docs`
+  deploy job: pages + id-token; `codeql` analyze job: security-events;
+  `scorecard` analysis job: security-events + id-token; `publish-npm` publish
+  job: id-token only, with dry-run/mode jobs read-only).
 - All GitHub Actions references are pinned to full 40-hex commit SHAs.
 
 ## 7. Docs submodules in a release
@@ -179,7 +192,8 @@ Documentation lives in two submodules: `docs/public` (HTTPS, public) and
 
 ## 8. Release checklist (v0.2.0)
 
-- [x] All roadmap issues #3–#12 implemented and evaluated; residuals recorded.
+- [x] v0.2.0 implementation complete (issues #3–#11 merged and documented; issue #12 release preparation synchronized); accepted limitations recorded.
+- [ ] Final evaluation of the release preparation reviewed and approved (pending until the release PR is evaluated and merged).
 - [x] Full gate green locally (367 tests, coverage thresholds, eval --check
       --holdout, verify, scan --strict, audit:files, docs audit, package smoke,
       check-version --tag v0.2.0); CI matrix/workflows configured.
@@ -189,10 +203,7 @@ Documentation lives in two submodules: `docs/public` (HTTPS, public) and
 - [x] Docs public/internal synchronized to 0.2.0 reality with 100% manifests.
 - [x] `npm pack` tarball excludes private docs/tests/evals/backups/author paths;
       package smoke runs the packed CLI and MCP.
-- [ ] Operator/orchestrator: merge docs PRs, pin merged gitlinks, create
-      `staging`, verify `release-candidate` artifact, merge release PR to
-      `main`, tag `v0.2.0`, run `release.yml`, verify assets/SBOM, back-merge
-      `main→develop`, delete `staging`.
+- [ ] Operator/orchestrator: complete final evaluation/approval of the release PR, merge docs PRs, pin merged gitlinks, create `staging`, verify `release-candidate` artifact, merge release PR to `main`, tag `v0.2.0`, run `release.yml`, verify assets/SBOM, back-merge `main→develop`, delete `staging`.
 - [ ] Operator/orchestrator: enable GitHub Pages, apply branch protection with
       the required checks above and record evidence, update aggregator submodule
       `blood-Super-Skills` (branch `develop`) to the release commit.
@@ -203,9 +214,7 @@ Documentation lives in two submodules: `docs/public` (HTTPS, public) and
 
 - Repository version: `0.2.0`; `CHANGELOG.md` contains `## [0.2.0] - 2027-01-01`;
   `check-version.mjs --tag v0.2.0` passes.
-- **Not yet performed by this preparation:** `staging` branch creation, release
-  PR merge to `main`, tag `v0.2.0`, GitHub Release publication, Pages
-  enablement, branch protection application, aggregator gitlink update.
+- **Not yet performed by this preparation:** final evaluation/approval of the release PR, `staging` branch creation, release PR merge to `main`, tag `v0.2.0`, GitHub Release publication, Pages enablement, branch protection application, aggregator gitlink update.
 - **Not available:** real npm publication (`NPM_TOKEN` absent; dry-run only).
 - Known limitations: Blood is pre-alpha (snapshot `v0.0.28`); crypto/TLS
   unaudited; ownership checker gaps; no upstream PRs to `anomalyco/blood`;
