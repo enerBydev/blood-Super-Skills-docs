@@ -9,7 +9,7 @@ accepted — 2026-12-31
 The skill needs fast offline retrieval over a version-pinned Markdown corpus
 with reproducible results and no external services. Embedding models or LLM
 summaries would require network/credentials, add dependencies, break
-determinism and blur provenance. The corpus is currently ~491 files and ~2523
+determinism and blur provenance. The corpus is currently 491 files and 2530
 sections, small enough for an in-memory index.
 
 ## Decision
@@ -31,13 +31,15 @@ Build a deterministic BM25 index over Markdown sections split on H1–H3 heading
 
 - Identical inputs produce identical index bytes and ranking order; tests can
   assert canonical answers surface.
-- Retrieval quality is bounded by lexical matching; golden QA and holdout evals
-  measure it and guard regressions when the harness exists.
+- Retrieval quality is bounded by lexical matching; golden QA (75) and holdout
+  (8 QA) evals measure it with schema 2 baselines (MRR 0.876889 / 1, recall@k 1)
+  and guard regressions via `eval --check --holdout`.
 - Index load is on demand per search/tool call: `mcp/search.mjs` calls
   `loadIndex()` on each `search()` when no index is supplied (the MCP server
-  supplies none), so caching/one-load per process is planned. Memory grows with
-  the corpus. If the corpus grows ~10×, the planned escape hatch is a read-only
-  SQLite FTS5 sidecar behind the same `search()` interface, preserving the
-  contract.
+  supplies none); caching/one-load per process remains an extension point, and
+  `bench` (`index_load`, `mcp_message`) protects latency against regression.
+  Memory grows with the corpus. If the corpus grows ~10×, the escape hatch is a
+  read-only SQLite FTS5 sidecar behind the same `search()` interface, preserving
+  the contract.
 - Contributors must not introduce non-deterministic data (timestamps, unordered
   maps) into indexed sections or result ordering.

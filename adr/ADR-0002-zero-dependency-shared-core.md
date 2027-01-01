@@ -25,9 +25,10 @@ server imports the same functions the CLI uses.
 
 - Installation is git/symlink/tarball based; no `npm install` is required.
 - The docs audit, install script and smoke test are also zero-dependency.
-- Coverage relies on Node's built-in coverage (Node ≥22 in CI); no third-party
-  test runner or linter is introduced.
-- CI must avoid `npm ci`; if npm is used for packaging it is only
-  `npm pack --dry-run`/smoke.
+- Coverage relies on Node's built-in coverage gate (Node ≥22; CI Node 24;
+  thresholds 90/79/92 over 20 instrumented files); no third-party test runner or
+  linter is introduced.
+- CI avoids `npm ci` (no dependencies); npm is used only for `npm pack`,
+  package smoke and dry-run validation.
 - Contributors must implement helpers with Node stdlib instead of adding
   dependencies; a needed feature triggers an explicit decision.

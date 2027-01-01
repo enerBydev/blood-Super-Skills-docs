@@ -1,0 +1,67 @@
+# ADR-0011 — CI matrix, PR policy, temporary staging promotion and tag-triggered release engineering
+
+## Status
+
+accepted — 2027-01-01
+
+## Context
+
+The repository needed enforced quality gates across supported Node versions and
+platforms, predictable PR/branch rules, a temporary release-candidate gate,
+secure automation (minimal permissions, pinned actions, no private docs in
+public CI), reproducible release artifacts with checksums/SBOM, and honest
+non-goals such as real npm publishing without credentials.
+
+## Decision
+
+- **Integral CI (`ci.yml`):** triggers push/PR to `main`/`develop` and dispatch;
+  read-only permissions; concurrency; checkout without submodules then
+  `git submodule update --init docs/public` (HTTPS public only; never
+  `docs/internal`); jobs `verify` (Ubuntu Node 20/22/24 + macOS Node 22 running
+  tests, validate, eval --check --holdout, index --check, verify, scan --strict,
+  audit:files, docs:audit:public, advisory monitor + artifact), `coverage`
+  (Node 24, thresholds), `package` (smoke + tarball/SHA256SUMS artifact),
+  `docs` (public-only audit; asserts internal docs absent), `bench` (measure +
+  `--check`, artifact).
+- **PR policy (`pr-policy.yml` + `scripts/check-pr-policy.mjs`):** Conventional
+  Commits title, issue link for human PRs (bots exempt but topology applies),
+  branch topology (`develop` accepts `issue-*`, `blood-sync/*`, `docs/*`,
+  `dependabot/*`, `sync/*`; `main` only `develop`, `staging`, `hotfix/*`;
+  `staging` rejects PRs; other bases rejected), workflow tamper guard requiring
+  `policy-change` label for edits to `pr-policy.yml`; runs the trusted base
+  script with same-repo bootstrap fallback only when the base lacks it (fork PRs
+  refused).
+- **Temporary staging (`staging.yml`):** `staging` is created on demand from
+  `develop`, runs the release-candidate gate (tests, validate, eval --check
+  --holdout, index --check, verify, scan --strict, audit:files, docs audit public,
+  version check when present, package smoke, `npm pack` + `SHA256SUMS`) and
+  uploads the `release-candidate` artifact; deleted after promotion.
+  `sync-main-to-develop.yml` opens the `main → develop` back-merge PR after a
+  non-prerelease GitHub release (or dispatch).
+- **Living automation:** `blood-sync.yml` (PR to `develop` with full gate,
+  `knowledge-sync` label, `sync-failure` issue, best-effort CI dispatch),
+  daily `monitor.yml` (staleness issue/artifact), weekly `benchmark.yml`
+  (artifact), `docs.yml` (public docs Pages build/deploy on `main`),
+  `codeql.yml`, `scorecard.yml`, `dependency-review.yml`, Dependabot; all
+  actions pinned to 40-hex SHAs.
+- **Release engineering (`check-version.mjs`, `release.yml`,
+  `publish-npm.yml`):** `check-version` enforces four carriers, changelog
+  section (fence-aware) and non-empty Unreleased + `--tag`; `release.yml` runs on
+  tags `v*`/dispatch, checks out the tag, runs full gate + coverage + package
+  smoke, builds tarball, sorted `SHA256SUMS` and deterministic SBOM JSON, extracts
+  release notes from CHANGELOG, creates the GitHub Release and verifies downloaded
+  assets by sha256. `publish-npm.yml` is manual dry-run by default; real publish
+  requires `NPM_TOKEN` and job-scoped `id-token: write`.
+
+## Consequences
+
+- Every PR to `develop`/`main` runs the same quality gates on supported
+  runtimes; public CI never needs SSH or secrets.
+- Branch protection and Pages enablement remain operator actions with recorded
+  evidence; the workflows provide exact check names for required status checks.
+- Release tags stay a human decision (workflow never creates tags), artifacts are
+  reproducible and verified, and npm publication is decoupled from the GitHub
+  release.
+- Known residuals (sync CI dispatch best-effort, release-notes extraction not
+  fence-aware, SC2034 unused variable warning, hotfix bootstrap window) are
+  tracked internally with severity and closure notes.
