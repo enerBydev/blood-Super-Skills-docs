@@ -10,7 +10,7 @@ dependencies (Node.js ≥20 stdlib) and deterministic artifacts.
 | Pillar | Commands / artifacts | Verified state (0.2.0) |
 | --- | --- | --- |
 | **Monitorear** | `bloodlang monitor [--json] [--fail-on-stale] [--max-age-days N]`; daily `monitor.yml`; staleness issue; artifact | 7 deterministic checks (manifest, lock, skills, routing, guides, index, freshness); healthy 7/7 ok, warnings vs failures distinct; CI daily `--fail-on-stale --max-age-days 14`. |
-| **Medir** | `bloodlang bench [--json] [--runs N] [--warmup N] [--write-baseline] [--check]`; `shared/bench-baseline.json`; weekly `benchmark.yml`; `bloodlang eval --json/--check` baselines; `npm run test:coverage` gate | p50/p95 for search/route/index_load/mcp_message; per-benchmark batches/floors/8× factors and up to 3 check attempts; eval 109 routing + 75 QA (MRR 0.876889) + 16 holdout (MRR 1); coverage thresholds 90/79/92 measured 93.49–93.52/84.52–84.62/95.82. |
+| **Medir** | `bloodlang bench [--json] [--runs N] [--warmup N] [--write-baseline] [--check]`; `shared/bench-baseline.json`; weekly `benchmark.yml`; `bloodlang eval --json/--check` baselines; `npm run test:coverage` gate | p50/p95 for search/route/index_load/mcp_message; per-benchmark batches/floors/8× factors and up to 3 check attempts; eval 109 routing + 75 QA (MRR 0.876889) + 16 holdout (MRR 1); coverage thresholds 90/79/92 measured 93.49–93.53/84.52–84.68/95.82. |
 | **Trazar** | Run/span context in `tools/lib/observability.mjs`; append-only JSONL traces; `bloodlang trace [runId\|--last] [--list] [--json]`; CLI and MCP spans with redaction | CLI `command.start`/`command.end` spans; MCP `tool.<name>` spans with allowlisted/redacted arguments; pipeline parent/child runs; `BLOODLANG_OBSERVABILITY_DIR` (default `os.tmpdir()/bloodlang-observability`). |
 | **Observar** | `bloodlang report [--json] [--out <dir>]` (deterministic `health.json` + `health.md`); `bloodlang pipeline [--steps a,b,c] [--json]`; `bloodlang doctor [--json]` | Byte-identical reports (no timestamps/hostnames); pipeline default `monitor,validate,index-check,eval` fail-fast with traced child runs; doctor deterministic core checks. |
 | **Testear** | `node --test tests/*.test.mjs`; coverage gate; golden/holdout eval baselines; docs audit; verify/scan/audit:files; CI matrix and policy tests | 367 tests (both docs submodules; 354+13 skips without; 360+7 public-only); Node 20/22/24 + macOS 22; 3 coverage-gate tests skip on Node <22; bench/coverage/package/docs jobs in CI. |
@@ -161,7 +161,7 @@ Verified check output (`node tools/cli.mjs bench --json --check`, 2027-01-01):
   Current: golden 109 routing + 75 QA = 184/184 (MRR 0.876889, recall@k 1),
   holdout 8+8 = 16/16 (MRR 1); schema 2 baselines in `evals/`.
 - `npm run test:coverage` enforces thresholds `shared/quality-baseline.json`
-  (90 lines / 79 branches / 92 functions) against measured 93.49–93.52/84.52–84.62/95.82 over
+  (90 lines / 79 branches / 92 functions) against measured 93.49–93.53/84.52–84.68/95.82 over
   20 instrumented files (Node ≥22; CI Node 24). See [TESTING.md](TESTING.md).
 
 ## 3. Trazar
@@ -285,7 +285,7 @@ checks pass (missing harness configs never fail core), `1` core failure.
 - `node --test tests/*.test.mjs`: **367 tests** with both docs submodules;
   354 pass + 13 explicit skips without docs submodules; 360 pass + 7 skips
   public-only. CI runs Ubuntu Node 20/22/24 and macOS Node 22.
-- Coverage gate: thresholds 90/79/92 from measured baseline 93.49–93.52/84.52–84.62/95.82
+- Coverage gate: thresholds 90/79/92 from measured baseline 93.49–93.53/84.52–84.68/95.82
   over 20 instrumented files (Node ≥22; CI Node 24; 3 gate tests skip on
   Node <22).
 - Evals: golden 184/184 (MRR 0.876889) + holdout 16/16 (MRR 1), `--check`

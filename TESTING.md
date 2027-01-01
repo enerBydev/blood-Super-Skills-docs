@@ -32,7 +32,7 @@ node scripts/check-version.mjs --tag v0.2.0 --json
 | No docs submodules | 354 pass + 13 explicit skips |
 | Public docs only (`docs/public`) | 360 pass + 7 explicit skips |
 | CI matrix | Ubuntu Node 20, 22, 24 + macOS Node 22 (`verify` job); coverage/package/bench on Node 24; docs on Node 22 |
-| Coverage gate | thresholds 90% lines / 79% branches / 92% functions; measured 93.49–93.52% / 84.52–84.62% / 95.82% over 20 instrumented files (Node ≥22); 3 coverage-gate tests skip on Node <22 |
+| Coverage gate | thresholds 90% lines / 79% branches / 92% functions; measured 93.49–93.53% / 84.52–84.68% / 95.82% over 20 instrumented files (Node ≥22); 3 coverage-gate tests skip on Node <22 |
 | Eval gate | golden 109 routing + 75 QA = 184/184 (MRR 0.876889, recall@k 1); holdout 8 routing + 8 QA = 16/16 (MRR 1); `eval --check --holdout` passes (200 total executed with holdout) |
 | Provenance/scan/audit | verify 491/491 files (16 sources, 4,562,846 bytes); scan 492 files / 6 allowlisted / 0 unresolved / 0 stale; audit:files 123 rows over 123 tracked files (491 upstream excluded) |
 | Package smoke | real `npm pack` → 567 files, ~4.48 MB tarball; excludes `docs/internal`, tests, evals, reports, `.git`, backups, author-local paths; runs packaged CLI + MCP |
@@ -102,7 +102,7 @@ PyYAML workflow parse checks skip only if `python3` with PyYAML is unavailable
   `tools/lib/observability.mjs`, `tools/observability/{bench,checks,monitor,pipeline,report,trace}.mjs`.
 - **Baseline and thresholds:** measured baseline recorded without timestamps;
   thresholds **90% lines / 79% branches / 92% functions** derived by rounding
-  down from the measured baseline. Current measured run: **93.52% lines / 84.52% branches / 95.82% functions** (parallel reruns vary slightly; observed range 93.49–93.52% lines / 84.52–84.62% branches / 95.82% functions).
+  down from the measured baseline. Current measured run: **93.53% lines / 84.68% branches / 95.82% functions** (parallel reruns vary slightly; observed range 93.49–93.53% lines / 84.52–84.68% branches / 95.82% functions).
 - **Fail-closed behavior:** the runner fails if no files match, if the
   `instrumented` list drifts from measured files, or if `NODE_OPTIONS` /
   `NODE_V8_COVERAGE` try to inject coverage options. Lowering thresholds
