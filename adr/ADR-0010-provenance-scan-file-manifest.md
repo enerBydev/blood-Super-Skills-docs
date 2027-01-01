@@ -50,7 +50,7 @@ expires when files change.
 - Legitimate upstream examples require explicit SHA-pinned triage entries with
   reasons; changing the file forces re-triage.
 - Scanner heuristics (remote-exec wrappers, Unicode combining) stay intentionally
-  conservative; residual false negatives/positives are tracked internally with
-  closure plans rather than hidden.
+  conservative; residual false negatives/positives are documented as known
+  limitations with improvement plans rather than hidden.
 - Every new tracked root file must add a manifest row with a real verification
   command or the audit fails.
