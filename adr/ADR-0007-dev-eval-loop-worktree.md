@@ -44,5 +44,5 @@ Use a two-role loop with isolated worktrees:
 - Worktree hygiene (clean status in all three repos) is part of the handoff.
 - Evaluations may take multiple rounds; residual findings are tracked rather
   than hidden.
-- Exact model names and fallback records are operational policy and live in the
-  internal operations log, not in public docs.
+- Exact model names and fallback records are operational policy kept out of
+  public docs.

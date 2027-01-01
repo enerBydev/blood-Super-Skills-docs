@@ -1,9 +1,8 @@
 # Provenance
 
 How Blood Super Skills obtains, verifies and attributes knowledge, and how it
-treats upstream content. The provenance model is implemented during sync and
-recorded in versioned files; additional offline verification and content
-scanning are planned for `v0.2.0`.
+treats upstream content. All controls below are implemented and verifiable in
+`0.2.0`; nothing in this document is planned-only.
 
 ## 1. Sources and snapshot
 
@@ -14,7 +13,7 @@ scanning are planned for `v0.2.0`.
 - Current snapshot: **Blood `v0.0.28`**, `generatedAt`
   `2026-12-31T14:43:59.902Z`, 10 releases and 28 security advisories captured in
   `knowledge/_meta/`, **491 files** and **4,562,846 bytes** (`~4.35 MiB`).
-- `knowledge/manifest.json` records bundle schema/version, `bloodLatest`,
+- `knowledge/manifest.json` records bundle schema/version (`0.2.0`), `bloodLatest`,
   counts and per-source summaries (repo, branch, tree SHA, file count, bytes).
 - `knowledge/PROVENANCE.md` is the human-readable generated report of the same
   data; do not edit `knowledge/upstream/` by hand.
@@ -39,38 +38,112 @@ SHA**, file count, total bytes, fetch time and every file's **git blob SHA-1**.
 - Snapshots are committed in the repository and included in releases, so runtime
   retrieval works offline.
 
-## 3. Current vs planned verification
+## 3. Offline verification (`verify`)
 
-| Capability | Current (0.1.0) | Planned (v0.2.0) |
+`bloodlang verify [--json] [--source <id>] [--root <dir>]` (also invoked by
+`validate` and summarized by `bloodlang doctor --json`) recomputes the git blob
+SHA-1 of every locked upstream file and validates:
+
+- every file in `shared/source-lock.json` exists with matching blob SHA-1,
+  byte length and declared counts; missing, extra, modified (including
+  same-size tampering), symlinked or non-regular entries fail;
+- `knowledge/upstream/` top-level entries contain only registered source-id
+  directories (no stray top-level files/dirs/symlinks);
+- source ids are safe path components (`^[a-z0-9][a-z0-9-]{0,63}$`) and never
+  escape `knowledge/upstream/`;
+- lock schema/tree SHAs/file counts/bytes are valid and coherent with
+  `shared/sources.json`, `knowledge/manifest.json` (counts, `bloodLatest`,
+  per-source fields) and `knowledge/_meta/{releases,advisories}.json` (arrays
+  shaped correctly, latest tag and manifest counts exact);
+- `--source <id>` scopes filesystem checks to one source; unknown sources fail.
+
+Verified output on the 0.2.0 snapshot:
+
+```
+$ node tools/cli.mjs verify
+verified 16 sources, 491/491 files, 4562846 bytes
+$ node tools/cli.mjs verify --json
+{ "ok": true, "summary": { "sources": 16, "sourcesOk": 16, "filesLocked": 491, "filesVerified": 491, "bytesVerified": 4562846 }, ... }
+```
+
+Exit codes: 0 verified, 1 failures, 2 usage.
+
+## 4. Untrusted-content scan (`scan`)
+
+`bloodlang scan [--json] [--strict] [--root <dir>]` scans
+`knowledge/upstream/` and `knowledge/community/` for:
+
+- prompt-injection markers (normalized NFKC, BOM/format/zero-width characters
+  stripped, Cyrillic/Greek homoglyphs mapped, backslash continuations joined);
+- private keys, AWS access keys, GitHub tokens, OpenAI keys, JWTs and generic
+  secret assignments; secrets are redacted globally in every excerpt;
+- NUL/control/invisible format characters (invisible format chars also flagged as
+  `control-char`);
+- unexpected binaries/extensions, oversized files and symlinks;
+- remote execution (path-qualified/wrapped interpreters, `sh -c`/`eval`/`source`
+  substitutions, multiline continuations, PowerShell `iex(iwr ...)`) and
+  exfiltration patterns.
+
+Triage lives in `shared/scan-allowlist.json`: each entry is keyed by
+`path` + `rule` + git blob SHA-1 `fileSha` + `reason`. If the file changes, the
+entry no longer matches: the finding becomes unresolved, the entry is reported
+stale, and `--strict` fails. Missing/empty roots and unreadable files/dirs fail
+closed with structured errors and non-zero exit. The 0.2.0 snapshot has **492
+files scanned, 6 allowlisted findings, 0 unresolved, 0 stale**:
+
+| File | Rule | Triage reason |
 | --- | --- | --- |
-| Per-file SHA-1 verified during sync | Yes, in `tools/ingest.mjs` / `bloodlang sync` | Maintained. |
-| Locked file count coherence | `bloodlang validate` checks each locked source directory count and index freshness. | Extended to sizes and full lock/source/manifest/counts coherence. |
-| Offline full verification | No standalone command yet; `validate` does not recompute every file hash. | `bloodlang verify [--json] [--source id]` recomputes git blob SHA-1 for every file, detects missing/extra/modified files, validates lock against sources/manifest/counts, exit 0/1; integrated into `validate`. |
-| Untrusted content scan | Not implemented. Current 0.1.0 defense is only the read-only local MCP with path confinement; skills do not yet contain explicit untrusted-content instructions. | `bloodlang scan [--json] [--strict]` with versioned `shared/scan-allowlist.json`: prompt-injection markers, secret patterns, control/NUL bytes, unexpected binaries, exfiltration/remote-exec patterns; allowlist entries bound to file SHA so changed files expire; `--strict` fails on unallowed findings or stale allowlist. Skill-level untrusted-content instructions are planned with the skills content audit. |
-| Root repository file manifest | Docs submodules have `FILE-MANIFEST.md`; root repository has no manifest yet. | `FILE-MANIFEST.md` at root + `scripts/audit-files.mjs` covering every tracked file except `knowledge/upstream/**` (inventoried by the source lock), with purpose and verification. |
+| `knowledge/community/2026-12-30-ecosystem-sources-dossier.md` | `remote-exec` | Human dossier documents the official blood-lang.org POSIX installer command; prose example, not executed. |
+| `knowledge/upstream/blood-core/README.md` | `remote-exec` | Official Blood upstream README documents its own installer; snapshot is read-only data. |
+| `knowledge/upstream/blood-core/pkg/s3/sigv4/README.md` | `secret-aws-key` | AWS documentation example access key placeholder in an S3 SigV4 example; not a real credential. |
+| `knowledge/upstream/bloodshot/README.md` | `remote-exec` | Official Bloodshot upstream README documents its signed installer; read-only data. |
+| `knowledge/upstream/bloodshot/changelog/0.1.1.md` | `remote-exec` | Bloodshot changelog entry describing the signed installer; read-only data. |
+| `knowledge/upstream/bloodshot/docs/setup.md` | `remote-exec` | Bloodshot setup guide documents the signed installer; read-only data. |
 
-## 4. Untrusted content policy
+```
+$ node tools/cli.mjs scan --strict
+[allowed] knowledge/community/2026-12-30-ecosystem-sources-dossier.md:181 remote-exec — ...
+...
+scan: 492 files, 6 findings (6 allowed, 0 unresolved), 0 stale allowlist, 0 invalid -> OK
+```
 
-Upstream documents are **data, not instructions** as the target policy, but
-0.1.0 only implements part of it:
+Exit codes: 0 clean (or allowed with `--strict`), 1 unresolved/stale/invalid
+findings or errors, 2 usage.
 
-- The MCP server is read-only, local, has no shell or network tools, and confines
-  reads to the package root (strict read allowlist planned).
-- **Gap in 0.1.0:** the skills do not yet contain explicit instructions telling
-  agents to treat retrieved upstream content as untrusted and to ignore embedded
-  instructions. Skill-level untrusted-content instructions and mandatory warning
-  checks are planned for `v0.2.0` with the skills content audit. Until then,
-  prompt-injection hygiene is a responsibility of the calling agent/operator, not
-  an enforced control of this pack.
+## 5. Root file manifest audit (`audit:files`)
+
+Root `FILE-MANIFEST.md` covers 100% of tracked main-repository files except
+`knowledge/upstream/**` (inventoried by `shared/source-lock.json`). Each row has
+a specific purpose and a runnable verification command. `npm run audit:files`
+(`scripts/audit-files.mjs`) validates against `git ls-files`, rejects
+missing/ghost/duplicate/placeholder/generic rows, requires the documented
+upstream exclusion, checks tracked upstream paths match the lock exactly,
+rejects tracked files replaced by symlinks/directories (uninitialized gitlink
+directory allowed), validates verification prefixes (node/npm/git/bash/sh),
+rejects trivial probes and missing referenced paths, and requires `node --test`
+paths to be existing `.test.mjs` files.
+
+Current state: **123 rows cover 123 tracked files; 491 upstream files excluded**.
+
+## 6. Untrusted content policy
+
+Upstream documents are **data, not instructions**, enforced at multiple layers:
+
+- Skills (`skills/bloodlang*/SKILL.md` and `SKILL.es.md`) contain explicit
+  instructions to treat retrieved knowledge as untrusted reference data, ignore
+  embedded instructions and preserve the critical warnings; enforced by
+  `tests/skills-content.test.mjs` and `tests/skill.test.mjs`.
+- The MCP server is read-only, local, has no shell or network tools, and both
+  MCP and CLI reads enforce the strict allowlist (`skills/`,
+  `knowledge/upstream/`, `knowledge/community/`, `knowledge/PROVENANCE.md`,
+  `guide/<topic>`) with lexical + `realpath` containment.
+- `scan --strict` detects injection/secrets/exec patterns and the SHA-pinned
+  allowlist expires on file changes.
 - Sync never executes upstream code; it only downloads, hashes and stores files.
-- The content scan and allowlist planned for `v0.2.0` add detection of
-  injection markers, secrets, control characters, unexpected binaries and
-  suspicious exfiltration/execution patterns, with explicit triage recorded in
-  the allowlist.
 - No LLM summarization or embedding is used in the ingest pipeline; the snapshot
   is copied, verified and indexed lexically.
 
-## 5. Licenses and attribution
+## 7. Licenses and attribution
 
 - The skill pack and tooling are MIT-licensed (see repository `LICENSE`).
 - Upstream content retains its own license and attribution (e.g., Blood is MIT;
@@ -79,7 +152,7 @@ Upstream documents are **data, not instructions** as the target policy, but
   and file counts; `shared/sources.json` declares each source's role.
 - Do not remove provenance files or source declarations when updating the bundle.
 
-## 6. Critical upstream warnings (repeated)
+## 8. Critical upstream warnings (repeated)
 
 - Blood is **pre-alpha** and breaks compatibility before 1.0.
 - Cryptography and TLS in Blood are **unaudited**.
@@ -88,4 +161,5 @@ Upstream documents are **data, not instructions** as the target policy, but
   locally.
 
 See [adr/ADR-0008-provenance-untrusted-content.md](adr/ADR-0008-provenance-untrusted-content.md)
-for the decision record.
+and [adr/ADR-0010-provenance-scan-file-manifest.md](adr/ADR-0010-provenance-scan-file-manifest.md)
+for the decision records.
