@@ -16,7 +16,7 @@ tar --exclude='blood-super-skill/docs/internal' -czf blood-super-skill.tar.gz bl
 The repository ships the complete `knowledge/` bundle and
 `knowledge/search-index.json`; there are **no npm dependencies**, so no
 `npm install` is required. Alternatively build the npm tarball with `npm pack`
-(567 files, ~4.48 MB / 4,481,246 bytes; it includes `docs/public` when initialized and never
+(567 files, ~4.48 MB; it includes `docs/public` when initialized and never
 `docs/internal`, tests or evals).
 
 ## 2. Transfer and install on the offline machine

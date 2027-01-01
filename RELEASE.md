@@ -113,7 +113,7 @@ the tag detached; permissions `contents: write`; runs:
    `docs:audit:public`, `npm run test:coverage`, `npm run package:smoke`
    (initializes only `docs/public`);
 3. artifacts:
-   - npm tarball `blood-super-skills-0.2.0.tgz` (567 files, ~4.48 MB / 4,481,246 bytes; excludes
+   - npm tarball `blood-super-skills-0.2.0.tgz` (567 files, ~4.48 MB; excludes
      `docs/internal`, tests, evals, reports, `.git`, backups);
    - `SHA256SUMS` (LC_ALL=C sorted, tarball + SBOM checksums);
    - deterministic SBOM `blood-super-skills-0.2.0.sbom.json` (schema 1,
