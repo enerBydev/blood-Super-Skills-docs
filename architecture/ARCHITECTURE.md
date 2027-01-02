@@ -1,6 +1,6 @@
 # Architecture — BloodLang SuperSkill
 
-This document describes the architecture of Blood Super Skills `0.2.1` (prepared; `0.2.0` is released).
+This document describes the architecture of Blood Super Skills `0.2.1` (released 2027-01-02: tag/release `v0.2.1` on `3c4bcec`, run `53292697572`; `v0.2.0` historical).
 Decision records are indexed in [adr/README.md](../adr/README.md); requirements
 are in [REQUIREMENTS.md](../REQUIREMENTS.md), the public interface in
 [API.md](../API.md), provenance in [PROVENANCE.md](../PROVENANCE.md) and
@@ -214,6 +214,8 @@ blood-Super-Skills (main repo)
   `update = none` for `docs/internal` so recursive clones (including
   Dependabot) skip the private repository; explicit override:
   `git -c submodule.docs/internal.update=checkout submodule update --init docs/internal`.
+  Verified live in Dependabot on `main` commit `3c4bcec` (run `53292658331`
+  success, PR #42 opened; `npm_and_yarn` run `53292658412` success).
 
 ### CI, branch topology and release
 
@@ -233,7 +235,7 @@ GitHub Actions (13 workflows + Dependabot; all actions SHA-pinned):
 | `publish-npm.yml` | Manual npm dry-run by default; real publish uses `NPM_TOKEN` and OIDC, currently blocked by EOTP/2FA (no npm package published; operator action pending). |
 | `codeql.yml`, `scorecard.yml`, `dependency-review.yml` | CodeQL analysis, OpenSSF Scorecard and dependency review; dependency review skips the action with an explicit notice while `package.json` declares zero dependencies and runs `fail-on-severity: high` when dependencies are added. |
 
-Permissions follow least privilege at workflow and job scope: read-only top-level for verification, PR policy, staging, benchmark, docs, CodeQL, Scorecard, dependency-review and publish-npm, with write scopes only where required (`blood-sync` contents/pull-requests/issues/actions, `monitor` issues, `release` contents, `sync-main-to-develop` contents/pull-requests, `docs` deploy pages/id-token, `codeql` analyze security-events, `scorecard` analysis security-events/id-token, `publish-npm` publish id-token). Branch protection is applied on `main` and `develop` with 9 required checks (`verify` Ubuntu Node 20/22/24, `verify` macOS Node 22, `coverage`, `package`, `docs`, `bench`, `pr-policy`), PR required, force-push/deletion disabled and `enforce_admins` false; the release PR `staging → main` uses a merge commit (not squash) and `develop` is aligned by fast-forward (back-merge only if unavailable). Dependabot recursive clones skip `docs/internal` (`update = none`).
+Permissions follow least privilege at workflow and job scope: read-only top-level for verification, PR policy, staging, benchmark, docs, CodeQL, Scorecard, dependency-review and publish-npm, with write scopes only where required (`blood-sync` contents/pull-requests/issues/actions, `monitor` issues, `release` contents, `sync-main-to-develop` contents/pull-requests, `docs` deploy pages/id-token, `codeql` analyze security-events, `scorecard` analysis security-events/id-token, `publish-npm` publish id-token). Branch protection is applied on `main` and `develop` with 9 required checks (`verify` Ubuntu Node 20/22/24, `verify` macOS Node 22, `coverage`, `package`, `docs`, `bench`, `pr-policy`), PR required, force-push/deletion disabled and `enforce_admins` false; the release PR `staging → main` uses a merge commit (not squash) and `develop` is aligned by fast-forward (back-merge only if unavailable); `v0.2.1` verified this in practice (`3c4bcec` merge commit, `main == develop == 3c4bcec`, aggregator `eb11cd5` branch `main` pinned to `3c4bcec`). Dependabot recursive clones skip `docs/internal` (`update = none`), verified live on `main` (run `53292658331` success, PR #42 opened).
 
 See [RELEASE.md](../RELEASE.md) and
 [ADR-0011](../adr/ADR-0011-ci-release-topology.md).
@@ -249,7 +251,7 @@ See [RELEASE.md](../RELEASE.md) and
    listed in `shared/source-lock.json`.
 5. All version carriers (`VERSION`, `package.json`,
    `.claude-plugin/plugin.json`, `knowledge/manifest.json`) report the same
-   version (`0.2.1`, prepared; `0.2.0` released), enforced by
+   version (`0.2.1` released 2027-01-02; `0.2.0` historical), enforced by
    `scripts/check-version.mjs` and governance tests.
 6. MCP stdout is protocol-only, asserted strictly by `tools/smoke-mcp.mjs` and
    `tests/smoke-mcp.test.mjs` (every line JSON-RPC, empty stderr, clean close).

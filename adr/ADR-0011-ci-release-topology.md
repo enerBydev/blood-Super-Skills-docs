@@ -70,11 +70,14 @@ non-goals such as real npm publishing without credentials.
   creates the GitHub Release and verifies downloaded assets by sha256.
   `publish-npm.yml` is manual dry-run by default; real publish uses `NPM_TOKEN`
   and job-scoped `id-token: write`, currently blocked by EOTP/2FA (no npm package
-  published; operator action pending). Branch protection is applied on `main` and
+  published, 404; operator action pending). Branch protection is applied on `main` and
   `develop` with 9 required checks; the release PR `staging → main` uses a merge
   commit (not squash), `develop` is aligned to `main` by fast-forward (back-merge
   only if unavailable), and the aggregator tracks branch `main` pinned to the
-  release commit.
+  release commit. The `v0.2.1` release executed this topology: tag/release on
+  merge commit `3c4bcec`, release run `53292697572`, `main == develop == 3c4bcec`,
+  aggregator `eb11cd5` pinned to `3c4bcec`, and live Dependabot verification on
+  `main` (run `53292658331` success, PR #42 opened).
 
 ## Consequences
 
@@ -86,6 +89,6 @@ non-goals such as real npm publishing without credentials.
   reproducible and verified, and npm publication is decoupled from the GitHub
   release.
 - Known limitations (sync CI dispatch and auto-merge best-effort, semantic QA
-  drift requiring curation, hotfix bootstrap window, Dependabot live
-  re-evaluation pending on `main`, npm EOTP/2FA blocker) are documented as known
-  limitations.
+  drift requiring curation, hotfix bootstrap window, npm EOTP/2FA blocker) are
+  documented as known limitations; live Dependabot re-evaluation on `main` was
+  completed for `v0.2.1` (run `53292658331` success, PR #42 opened).

@@ -2,7 +2,7 @@
 
 How Blood Super Skills obtains, verifies and attributes knowledge, and how it
 treats upstream content. All controls below are implemented and verifiable in
-`0.2.1` (prepared; `0.2.0` is released); nothing in this document is planned-only.
+`0.2.1` (released 2027-01-02: tag/release `v0.2.1` on `3c4bcec`, run `53292697572`; `0.2.0` historical); nothing in this document is planned-only.
 
 ## 1. Sources and snapshot
 

@@ -30,7 +30,9 @@ Adopt this topology:
   fast-forward is unavailable does `sync-main-to-develop.yml` open a back-merge
   PR `main → develop`.
 - The `enerBydev/MySuperSkills` aggregator submodule (path `blood-Super-Skills`)
-  tracks branch `main` pinned to the release commit, not `develop`.
+  tracks branch `main` pinned to the release commit, not `develop` (applied in
+  `v0.2.1`: release merge commit `3c4bcec`, fast-forward alignment keeping
+  `main == develop == 3c4bcec`, aggregator commit `eb11cd5` pinned to `3c4bcec`).
 - PR titles follow Conventional Commits and bodies link an issue
   (`Closes #N`/`Refs #N`) except for bot PRs, which may omit the issue link but
   must follow topology.

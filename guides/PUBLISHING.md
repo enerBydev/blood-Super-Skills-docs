@@ -53,7 +53,7 @@ auto-merge**; branch protection still enforces all required checks.
 submodule only (never `docs/internal`), deploying on pushes to `main`. Pages is
 enabled with **Settings → Pages → Build and deployment → Source: GitHub
 Actions** and the public site https://enerbydev.github.io/blood-Super-Skills/
-returns HTTP 200 (v0.2.0 docs run `53226579848`). For a fork/mirror, enable
+returns HTTP 200 (v0.2.1 docs run `53292653580`; historical v0.2.0 docs run `53226579848`). For a fork/mirror, enable
 Pages the same way before expecting a deployed site.
 
 ## 4. Branch protection
@@ -74,7 +74,8 @@ tracked branch is **`main`**, and its gitlink pins the exact **release commit**
 (not `develop`). For a release, pin the release commit after it is merged into
 `main` (see [RELEASE.md](../RELEASE.md)); automation must never rely on a moving
 branch tip. The `v0.2.0` aggregator commit `7b2a758` predates this policy
-(submodule on `develop`); `v0.2.1` moves it to `main`.
+(submodule on `develop`); `v0.2.1` migrated it to branch `main` pinned to
+release commit `3c4bcec` in aggregator commit `eb11cd5` (2027-01-02).
 
 ```bash
 # run from the MySuperSkills repository root
@@ -102,12 +103,24 @@ if fast-forward is unavailable). See
 [adr/ADR-0006-branch-model.md](../adr/ADR-0006-branch-model.md) and
 [RELEASE.md](../RELEASE.md).
 
+Executed for `v0.2.1` on 2027-01-02: staging run `53292222963` succeeded;
+release PR #41 merged with merge commit `3c4bcec` (label `policy-change`
+required because promotion modified `.github/workflows/pr-policy.yml` relative
+to old `main`; `pr-policy` passed); annotated tag `v0.2.1` pushed; release run
+`53292697572` succeeded and published at 2027-01-02T11:47:04Z with verified
+assets (tarball `blood-super-skills-0.2.1.tgz` 4,805,458 B, `SHA256SUMS`
+196 B, SBOM 111,226 B, `sha256sum -c` OK); `develop` aligned fast-forward to
+`main` (`main == develop == 3c4bcec`, CI run `53292659155` success); `staging`
+deleted; `sync-main-to-develop.yml` did not trigger on the `GITHUB_TOKEN`-created
+release event, but no back-merge was needed since `main == develop`.
+
 1. Land changes through issue PRs into `develop` (CI must be green).
 2. Create temporary `staging` from `develop` and let `staging.yml` run the full
    release-candidate gate, producing the `release-candidate` artifact.
 3. Ensure `VERSION`, `package.json#version`, `.claude-plugin/plugin.json#version`
-   and `knowledge/manifest.json#bundleVersion` are `0.2.1` (prepared in the
-   v0.2.1 release cycle; `v0.2.0` was released).
+   and `knowledge/manifest.json#bundleVersion` are `0.2.1` (released on
+   2027-01-02; `v0.2.0` was the historical previous release, version date
+   2027-01-01, published 2027-01-02).
 4. `CHANGELOG.md` has `## [0.2.1] - 2027-01-02` (Keep a Changelog), preserved
    `0.2.0`/`0.1.0` history and a non-empty `[Unreleased]` section.
 5. Merge the release PR into `main` with a **merge commit (not squash)**. Tag
@@ -120,13 +133,18 @@ if fast-forward is unavailable). See
    `sync-main-to-develop.yml` opens the back-merge `main → develop` PR — merge
    it. Delete the temporary `staging` branch.
 7. In `MySuperSkills`: update the `blood-Super-Skills` submodule (branch `main`)
-   to the `v0.2.1` release commit and commit the new gitlink.
+   to the `v0.2.1` release commit and commit the new gitlink. Done for `v0.2.1`
+   in aggregator commit `eb11cd5`, pinned to `3c4bcec`.
 8. npm: `publish-npm.yml` stays in dry-run by default. `NPM_TOKEN` is
    configured, but publish run `53236039159` failed with EOTP/2FA and no npm
    package has been published; the operator must provide an OTP or a granular
    token with 2FA bypass. Publication is not part of the `v0.2.1` requirement.
 9. Verify Dependabot recursive-clone behavior on `main` now that
-   `docs/internal` has `update = none`.
+   `docs/internal` has `update = none`. Verified for `v0.2.1`: on `main` commit
+   `3c4bcec`, `github_actions` dynamic run `53292658331` succeeded (previous
+   failure `53226587413`) and opened PR #42 (updates `.github/workflows/docs.yml`,
+   3 additions / 3 deletions); `npm_and_yarn` dynamic run `53292658412` succeeded.
+   Docs PR #5 was pinned (public `8c919a3`, internal `3fc8498`).
 
 ## 7. Trigger a knowledge sync immediately
 

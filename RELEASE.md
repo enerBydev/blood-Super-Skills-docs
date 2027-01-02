@@ -2,10 +2,12 @@
 
 Versioning, branch promotion, CI required checks, release engineering and
 rollback for Blood Super Skills. Current version: **`0.2.1`** (`CHANGELOG.md`
-section `## [0.2.1] - 2027-01-02`), prepared in the repository and **pending**
-promotion by the repository operator/orchestrator. The previous release
-**`v0.2.0`** is already published on GitHub (tag/release on `0e76912`, release
-run `53226615584`); see "Current release state" below.
+section `## [0.2.1] - 2027-01-02`), **released** on GitHub on 2027-01-02:
+tag/release `v0.2.1` on merge commit `3c4bcec`, release run `53292697572`
+success, published 2027-01-02T11:47:04Z with verified assets and
+`main == develop == 3c4bcec`. The previous release **`v0.2.0`** (version date 2027-01-01; published
+2027-01-02) is historical (tag/release on `0e76912`, release run `53226615584`);
+see "Current release state" below. npm remains **not published** (EOTP/2FA blocker, package 404).
 
 ## 1. Versioning
 
@@ -149,9 +151,33 @@ the tag detached; permissions `contents: write`; runs:
    compares sha256 against freshly generated artifacts, then runs
    `sha256sum -c SHA256SUMS`.
 
-Published `v0.2.0` evidence: tag/release on `0e76912` (PR #28 squash), release
-run `53226615584` success, assets tarball 4,482,727 B, `SHA256SUMS` 196 B and
+Published `v0.2.0` historical evidence (version date 2027-01-01; published
+2027-01-02T01:03:17Z): tag/release on `0e76912` (PR #28 squash), release run
+`53226615584` success, assets tarball 4,482,727 B, `SHA256SUMS` 196 B and
 SBOM 104,752 B.
+
+Published `v0.2.1` evidence: annotated tag `v0.2.1` (tag object
+`73aee697aa283f2fb2a67a467423d43a4cbafe7a`) points to merge commit
+`3c4bcec44f264e7cde86fe09b93ea992c8dd5314` of release PR #41; release workflow
+run `53292697572` success; release published 2027-01-02T11:47:04Z at
+https://github.com/enerBydev/blood-Super-Skills/releases/tag/v0.2.1. Assets:
+`blood-super-skills-0.2.1.tgz` (4,805,458 B, SHA256
+`f6e53f30123e7b1b7a8c2235290764dc2d6549943a50b1d67f9751eaccbd9e42`),
+`SHA256SUMS` (196 B, SHA256
+`5f07dae6da9b18304c45d8de393bd9d38392e0dc5525c39629b0a28063e174e8`) and
+`blood-super-skills-0.2.1.sbom.json` (111,226 B, SHA256
+`c97fb326da8b3a2054e485304fb8a99d9ace6dc2cf1ee6cde846229fcd0d15c7`); `sha256sum -c` OK. Staging
+run `53292222963` succeeded and the `staging` branch was deleted afterwards.
+Docs public PR #5 merge `8c919a3e7aa42df205b1dcedc801d343db942cbd` and docs
+internal PR #5 merge `3fc8498e32c9be3324d4143d316dee62f72bee82` are pinned in
+`3c4bcec`. PR #41 required label `policy-change` because promotion modified
+`.github/workflows/pr-policy.yml` relative to old `main`; the label was created
+and `pr-policy` passed. `develop` was aligned to `main` by fast-forward
+(`main == develop == 3c4bcec`; `develop` push CI run `53292659155` success).
+`sync-main-to-develop.yml` did not run on the release event because
+`GITHUB_TOKEN`-created releases do not trigger workflows, but no back-merge was
+needed as `main == develop`. Stale PR #37 was closed and its `blood-sync`
+branch deleted.
 
 ## 4. npm policy
 
@@ -173,8 +199,9 @@ SBOM 104,752 B.
 `docs.yml` audits public docs and builds a Jekyll site from `docs/public` only
 on pushes to `main` (and audits on PRs; never deploys from PRs or touches
 `docs/internal`). GitHub Pages is enabled (Source = GitHub Actions); the public
-site https://enerbydev.github.io/blood-Super-Skills/ returns HTTP 200 and the
-`v0.2.0` docs run `53226579848` succeeded.
+site https://enerbydev.github.io/blood-Super-Skills/ returns HTTP 200. The
+`v0.2.1` docs run `53292653580` succeeded (historical `v0.2.0` docs run
+`53226579848`).
 
 ## 6. Scheduling and security workflows
 
@@ -208,7 +235,11 @@ site https://enerbydev.github.io/blood-Super-Skills/ returns HTTP 200 and the
   `docs/internal`, so recursive clones skip the private repository and the
   superproject stays clean; `docs/README.md` documents the explicit override
   `git -c submodule.docs/internal.update=checkout submodule update --init docs/internal`.
-  Live Dependabot re-evaluation is pending once `v0.2.1` reaches `main`.
+  Dependabot was re-evaluated live on `main` commit `3c4bcec`: the
+  `github_actions` dynamic run `53292658331` succeeded (previous failure
+  `53226587413`) and opened PR #42 "ci(actions)(deps): bump the github-actions
+  group with 3 updates" (updates `.github/workflows/docs.yml`, 3 additions /
+  3 deletions); the `npm_and_yarn` dynamic run `53292658412` also succeeded.
 - Permissions follow least privilege at workflow and job scope: read-only
   top-level permissions for `ci`, `pr-policy`, `staging`, `benchmark`, `docs`,
   `codeql`, `scorecard`, `dependency-review` and `publish-npm`; write scopes only
@@ -238,33 +269,54 @@ Documentation lives in two submodules: `docs/public` (HTTPS, public) and
 - [x] v0.2.1 implementation complete: Blood `v0.0.30` snapshot sync, self-healing allowlist, upstream release monitor, routing `context_gate`, security and docs-audit hardening, release-notes fence-aware extraction, branch/release policy and evidence in docs.
 - [x] Full gate green locally (402 tests with both docs submodules; 389+13 without; 395+7 public-only; coverage thresholds 90/80/92; eval --check --holdout 209/209; verify 525/525; scan --strict 526/7/0/0; audit:files 126/126; docs audit; package smoke; check-version --tag v0.2.1).
 - [x] `VERSION`, `package.json`, `.claude-plugin/plugin.json`, `knowledge/manifest.json` all `0.2.1`; `CHANGELOG.md` has `## [0.2.1] - 2027-01-02` and non-empty `[Unreleased]`.
-- [x] Docs public/internal synchronized to 0.2.1 reality with 100% manifests.
-- [x] `v0.2.0` remote release evidence recorded (tag `0e76912`, run `53226615584`, assets, Pages HTTP 200, branch protection 9 checks, back-merge PR #29 `c80cb08`, aggregator `7b2a758` on `develop` pre-policy).
-- [ ] Independent evaluation of the release preparation reviewed and approved (pending until the release PR is evaluated and merged).
-- [ ] Operator/orchestrator: merge docs PRs, pin merged gitlinks, create `staging`, verify `release-candidate` artifact, merge release PR `staging → main` with a merge commit, tag `v0.2.1`, run `release.yml`, verify assets/SBOM, align `develop` to `main` (fast-forward, back-merge only if unavailable), delete `staging`.
-- [ ] Operator/orchestrator: update aggregator submodule `blood-Super-Skills` on branch `main` pinned to the `v0.2.1` release commit, and verify Dependabot recursive-clone behavior on `main`.
-- [ ] Operator (optional, not a blocker): provide npm OTP or a granular token with 2FA bypass and run `publish-npm` with `dry_run=false`.
+- [x] Docs public/internal synchronized to 0.2.1 reality with 100% manifests; docs public PR #5 merge `8c919a3` and internal PR #5 merge `3fc8498` pinned.
+- [x] `v0.2.0` historical release (version date 2027-01-01; published 2027-01-02) evidence recorded (tag `0e76912`, run `53226615584`, assets, Pages HTTP 200, branch protection 9 checks, back-merge PR #29 `c80cb08`, aggregator `7b2a758` on `develop` pre-policy).
+- [x] Independent evaluation/release review completed and release PR #41 merged with merge commit `3c4bcec` (label `policy-change` applied for the workflow modification; `pr-policy` passed).
+- [x] Operator/orchestrator: docs PRs merged and gitlinks pinned; `staging` created and `release-candidate` verified (run `53292222963` success); release PR merged to `main` with merge commit `3c4bcec`; tag `v0.2.1` pushed; `release.yml` run `53292697572` success; assets/SBOM verified (`sha256sum -c` OK); `develop` aligned to `main` by fast-forward (`main == develop == 3c4bcec`, CI run `53292659155` success); `staging` deleted.
+- [x] Operator/orchestrator: aggregator submodule `blood-Super-Skills` updated on branch `main` at commit `eb11cd5` pinned to `3c4bcec`; Dependabot recursive-clone behavior verified live on `main` (run `53292658331` success, PR #42 opened; `npm_and_yarn` run `53292658412` success).
+- [ ] Operator (optional, not a blocker): provide npm OTP or a granular token with 2FA bypass and run `publish-npm` with `dry_run=false`; the npm package is still unpublished (404).
 
 ## 9. Current release state (honest, 2027-01-02)
 
-- Repository version: `0.2.1` (prepared); `CHANGELOG.md` contains `## [0.2.1] - 2027-01-02`;
+- Repository version: `0.2.1` (released); `CHANGELOG.md` contains `## [0.2.1] - 2027-01-02`;
   `check-version.mjs --tag v0.2.1` passes.
-- **Released remotely:** `v0.2.0` tag/release on `0e76912` (release run `53226615584`),
-  assets `blood-super-skills-0.2.0.tgz` (4,482,727 B), `SHA256SUMS` (196 B),
-  `blood-super-skills-0.2.0.sbom.json` (104,752 B); Pages HTTP 200 (docs run
-  `53226579848`); branch protection applied on `main` and `develop` with 9
+- **Released remotely:** `v0.2.1` tag/release on merge commit `3c4bcec`
+  (annotated tag object `73aee697aa283f2fb2a67a467423d43a4cbafe7a`), release run
+  `53292697572` success, published 2027-01-02T11:47:04Z at
+  https://github.com/enerBydev/blood-Super-Skills/releases/tag/v0.2.1; assets
+  `blood-super-skills-0.2.1.tgz` (4,805,458 B, SHA256
+  `f6e53f30123e7b1b7a8c2235290764dc2d6549943a50b1d67f9751eaccbd9e42`),
+  `SHA256SUMS` (196 B, SHA256
+  `5f07dae6da9b18304c45d8de393bd9d38392e0dc5525c39629b0a28063e174e8`) and
+  `blood-super-skills-0.2.1.sbom.json` (111,226 B, SHA256
+  `c97fb326da8b3a2054e485304fb8a99d9ace6dc2cf1ee6cde846229fcd0d15c7`), verified with `sha256sum -c` OK. `main == develop == 3c4bcec` (fast-forward alignment;
+  `develop` push CI run `53292659155` success); staging run `53292222963`
+  success and the `staging` branch deleted; docs public PR #5 merge `8c919a3`
+  and internal PR #5 merge `3fc8498` pinned; Pages HTTP 200 (docs run
+  `53292653580`); branch protection applied on `main` and `develop` with 9
   required checks, PR required, force-push/delete disabled, `enforce_admins`
-  false; back-merge PR #29 `c80cb08`; aggregator `MySuperSkills` commit
-  `7b2a758` (renamed submodule to `blood-Super-Skills`, branch `develop`,
-  pre-policy — `v0.2.1` pins branch `main` to the release commit).
-- **Pending for `v0.2.1` (operator/orchestrator):** final evaluation/approval of
-  the release PR, docs PR merges and gitlink pins, `staging` branch creation,
-  release PR merge to `main` with merge commit, tag `v0.2.1`, GitHub Release
-  publication, `develop` alignment fast-forward, `staging` deletion, aggregator
-  update on `main`, and Dependabot live re-evaluation on `main`. No remote
-  action for `v0.2.1` is claimed by this repository state.
-- **Not available:** real npm publication (publish run `53236039159` failed with
-  EOTP/2FA; package 404; operator must supply OTP or granular token).
+  false. PR #41 was merged with a merge commit (not squash) and required label
+  `policy-change` because promotion modified `.github/workflows/pr-policy.yml`
+  relative to old `main`; `pr-policy` passed. `sync-main-to-develop.yml` did
+  not run on the release event because `GITHUB_TOKEN`-created releases do not
+  trigger workflows, but no back-merge was needed since `main == develop`.
+  Stale PR #37 was closed and its `blood-sync` branch deleted. Aggregator
+  `enerBydev/MySuperSkills` commit `eb11cd5` tracks branch `main` pinned to the
+  release commit `3c4bcec` (submodule path `blood-Super-Skills`; previous
+  `7b2a758` was pre-policy on `develop`). Dependabot was verified live on
+  `main` commit `3c4bcec`: `github_actions` run `53292658331` success and PR #42
+  opened (updates `.github/workflows/docs.yml`, 3 additions / 3 deletions);
+  `npm_and_yarn` run `53292658412` success; `.gitmodules` keeps `update = none`
+  on `docs/internal`.
+- **Historical release (version date 2027-01-01; published 2027-01-02):**
+  `v0.2.0` tag/release on `0e76912` (release run `53226615584`), assets `blood-super-skills-0.2.0.tgz` (4,482,727 B),
+  `SHA256SUMS` (196 B), `blood-super-skills-0.2.0.sbom.json` (104,752 B); Pages
+  HTTP 200 (docs run `53226579848`); back-merge PR #29 `c80cb08`.
+- **Not available / pending operator action:** no npm package has been
+  published: publish run `53236039159` failed with EOTP/2FA required and
+  `blood-super-skills` returns 404 on npm; the operator must supply an OTP or a
+  granular token with 2FA bypass. This pending action is not a `v0.2.1`
+  blocker.
 - Known limitations: Blood is pre-alpha (snapshot `v0.0.30`); crypto/TLS
   unaudited; ownership checker gaps; no upstream PRs to `anomalyco/blood`;
   `blood-sync` CI dispatch and auto-merge are best-effort; semantic QA
