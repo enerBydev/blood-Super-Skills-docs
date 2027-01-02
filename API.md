@@ -124,5 +124,5 @@ argument strings. MCP stdout is not affected by tracing.
 ## 3. Stability
 
 MCP tool names/arguments and CLI command names follow SemVer of the skill pack:
-breaking changes require a MAJOR bump. `0.2.1` is the current version (prepared; `0.2.0` is released). See
+breaking changes require a MAJOR bump. `0.2.1` is the current version (released 2027-01-02: tag/release `v0.2.1` on `3c4bcec`, run `53292697572`; `0.2.0` historical). See
 [RELEASE.md](RELEASE.md) and [reference/SKILL-VERSIONING.md](reference/SKILL-VERSIONING.md).

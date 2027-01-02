@@ -4,8 +4,9 @@
 
 1. **Skill/bundle version** (`VERSION`, `package.json#version`,
    `.claude-plugin/plugin.json#version`, `knowledge/manifest.json#bundleVersion`):
-   SemVer for the skill pack itself. Current version: **`0.2.1`** (prepared;
-   `v0.2.0` is released).
+   SemVer for the skill pack itself. Current version: **`0.2.1`** (released
+   2027-01-02: tag/release `v0.2.1` on `3c4bcec`, run `53292697572`; `v0.2.0`
+   historical).
    - MAJOR: breaking change to MCP tool names/arguments, CLI commands or skill names.
    - MINOR: new sources, skills, tools, or a Blood minor/feature bump with new docs.
    - PATCH: refreshed snapshot, fixes to skills/scripts/index.

@@ -153,7 +153,9 @@ PyYAML workflow parse checks skip only if `python3` with PyYAML is unavailable
 - Scheduled/security workflows: daily monitor (freshness + upstream Blood core
   release check), weekly benchmark, `blood-sync` PRs with dispatched CI/PR
   policy and best-effort auto-merge, CodeQL, Scorecard, dependency-review,
-  Dependabot (recursive clones skip `docs/internal` via `update = none`). See
+  Dependabot (recursive clones skip `docs/internal` via `update = none`,
+  verified live on `main` commit `3c4bcec`: `github_actions` run `53292658331`
+  success with PR #42 opened; `npm_and_yarn` run `53292658412` success). See
   [RELEASE.md](RELEASE.md).
 - Permissions are least-privilege at workflow and job scope: read-only
   top-level permissions for `ci`, `pr-policy`, `staging`, `benchmark`, `docs`,
