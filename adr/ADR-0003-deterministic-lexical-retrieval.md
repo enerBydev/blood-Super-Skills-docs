@@ -2,14 +2,14 @@
 
 ## Status
 
-accepted — 2026-12-31
+accepted — 2026-12-31 (amended 2027-01-02)
 
 ## Context
 
 The skill needs fast offline retrieval over a version-pinned Markdown corpus
 with reproducible results and no external services. Embedding models or LLM
 summaries would require network/credentials, add dependencies, break
-determinism and blur provenance. The corpus is currently 491 files and 2530
+determinism and blur provenance. The corpus is currently 525 files and 2636
 sections, small enough for an in-memory index.
 
 ## Decision
@@ -32,8 +32,10 @@ Build a deterministic BM25 index over Markdown sections split on H1–H3 heading
 - Identical inputs produce identical index bytes and ranking order; tests can
   assert canonical answers surface.
 - Retrieval quality is bounded by lexical matching; golden QA (75) and holdout
-  (8 QA) evals measure it with schema 2 baselines (MRR 0.876889 / 1, recall@k 1)
-  and guard regressions via `eval --check --holdout`.
+  (8 QA) evals measure it with schema 2 baselines (golden MRR 0.879333, holdout
+  MRR 1, recall@k 1; 118 routing + 75 QA + 16 holdout = 209 total) and guard
+  regressions via `eval --check --holdout`. Semantic QA expectations can drift
+  with upstream prose changes and may require curation.
 - Index load is on demand per search/tool call: `mcp/search.mjs` calls
   `loadIndex()` on each `search()` when no index is supplied (the MCP server
   supplies none); caching/one-load per process remains an extension point, and

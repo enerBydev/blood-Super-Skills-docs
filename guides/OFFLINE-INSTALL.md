@@ -16,13 +16,16 @@ tar --exclude='blood-super-skill/docs/internal' -czf blood-super-skill.tar.gz bl
 
 Recursive clones skip the optional private documentation submodule by default
 (`update = none` in the main repository's `.gitmodules`), so no private
-credentials are required and the checkout stays clean.
+credentials are required and the checkout stays clean. With SSH configured,
+initialize it explicitly with
+`git -c submodule.docs/internal.update=checkout submodule update --init docs/internal`.
 
-The repository ships the complete `knowledge/` bundle and
-`knowledge/search-index.json`; there are **no npm dependencies**, so no
-`npm install` is required. Alternatively build the npm tarball with `npm pack`
-(567 files, ~4.48 MB; it includes `docs/public` when initialized and never
-`docs/internal`, tests or evals).
+The repository ships the complete `knowledge/` bundle (Blood `v0.0.30`,
+525 files, 4,864,726 bytes, 12 releases, 44 advisories, 18 guide cards) and
+`knowledge/search-index.json` (514 documents, 2636 sections, 32,001 terms);
+there are **no npm dependencies**, so no `npm install` is required.
+Alternatively build the npm tarball with `npm pack` (it includes `docs/public`
+when initialized and never `docs/internal`, tests or evals).
 
 ## 2. Transfer and install on the offline machine
 
@@ -61,7 +64,8 @@ Register the server directly (all paths absolute) or run
 
 `tools/register-mcp.mjs` validates existing configs before writing, supports
 simple JSONC for OpenCode, creates `.bak-bloodlang*` backups only when an
-existing file changes, and fails closed on malformed configs.
+existing file changes, and fails closed on malformed JSON/JSONC/TOML configs
+(Codex TOML validation is a conservative subset of TOML 1.0).
 
 ## 4. What works offline
 
@@ -73,6 +77,8 @@ existing file changes, and fails closed on malformed configs.
 - Verification gates: `validate`, `verify`, `scan --strict`, `audit:files`,
   `eval --check --holdout`, `docs:audit:public`, `npm test`, `npm run test:coverage`
   (Node ≥22), `npm run package:smoke` (needs local `npm`/`tar`, no network).
+- `node tools/sync-heal.mjs --dry-run --json` inspects allowlist healing offline
+  (sync itself requires network).
 
 What does **not** work without network: `sync` (upstream refresh), installing the
 Blood compiler itself, and any Blood package download (`blood pkg add`). The Blood
@@ -91,7 +97,8 @@ bloodlang eval --check --holdout
 bloodlang guide list
 bloodlang monitor --json
 bloodlang pipeline --json
-printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | node mcp/server.mjs
+node tools/sync-heal.mjs --dry-run --json
+printf '%s\\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | node mcp/server.mjs
 ```
 
 See [HARNESSES.md](../HARNESSES.md) and [TESTING.md](../TESTING.md).

@@ -2,18 +2,18 @@
 
 Observability for Blood Super Skills applies the five pillars — **Monitorear,
 Medir, Trazar, Observar, Testear** — to the skill's operation, not only to code.
-All five pillars are implemented and verifiable in `0.2.0` with zero
+All five pillars are implemented and verifiable in `0.2.1` with zero
 dependencies (Node.js ≥20 stdlib) and deterministic artifacts.
 
-## Status summary (0.2.0)
+## Status summary (0.2.1)
 
-| Pillar | Commands / artifacts | Verified state (0.2.0) |
+| Pillar | Commands / artifacts | Verified state (0.2.1) |
 | --- | --- | --- |
-| **Monitorear** | `bloodlang monitor [--json] [--fail-on-stale] [--max-age-days N]`; daily `monitor.yml`; staleness issue; artifact | 7 deterministic checks (manifest, lock, skills, routing, guides, index, freshness); healthy 7/7 ok, warnings vs failures distinct; CI daily `--fail-on-stale --max-age-days 14`. |
-| **Medir** | `bloodlang bench [--json] [--runs N] [--warmup N] [--write-baseline] [--check]`; `shared/bench-baseline.json`; weekly `benchmark.yml`; `bloodlang eval --json/--check` baselines; `npm run test:coverage` gate | p50/p95 for search/route/index_load/mcp_message; per-benchmark batches/floors/8× factors and up to 3 check attempts; eval 109 routing + 75 QA (MRR 0.876889) + 16 holdout (MRR 1); coverage thresholds 90/79/92 met (observed ~93.4–93.6% lines / ~84.4–84.7% branches / ~95.8% functions across runs; stored baseline counts unchanged). |
+| **Monitorear** | `bloodlang monitor [--json] [--fail-on-stale] [--max-age-days N]`; daily `monitor.yml` with `scripts/check-upstream-release.mjs`; staleness issue; artifact | 7 deterministic checks (manifest, lock, skills, routing, guides, index, freshness); healthy 7/7 ok, warnings vs failures distinct; CI daily `--fail-on-stale --max-age-days 14` plus upstream Blood core release check. |
+| **Medir** | `bloodlang bench [--json] [--runs N] [--warmup N] [--write-baseline] [--check]`; `shared/bench-baseline.json`; weekly `benchmark.yml`; `bloodlang eval --json/--check` baselines; `npm run test:coverage` gate | p50/p95 for search/route/index_load/mcp_message; per-benchmark batches/floors/8× factors and up to 3 check attempts; eval 118 routing + 75 QA (MRR 0.879333) + 16 holdout (MRR 1), 209 total; coverage thresholds 90/80/92 met (stored measured 7492/7993 lines = 93.73%, 2744/3234 branches = 84.85%, 540/563 functions = 95.91% over 22 instrumented files; reruns ~93.75/85.02/95.93). |
 | **Trazar** | Run/span context in `tools/lib/observability.mjs`; append-only JSONL traces; `bloodlang trace [runId\|--last] [--list] [--json]`; CLI and MCP spans with redaction | CLI `command.start`/`command.end` spans; MCP `tool.<name>` spans with allowlisted/redacted arguments; pipeline parent/child runs; `BLOODLANG_OBSERVABILITY_DIR` (default `os.tmpdir()/bloodlang-observability`). |
 | **Observar** | `bloodlang report [--json] [--out <dir>]` (deterministic `health.json` + `health.md`); `bloodlang pipeline [--steps a,b,c] [--json]`; `bloodlang doctor [--json]` | Byte-identical reports (no timestamps/hostnames); pipeline default `monitor,validate,index-check,eval` fail-fast with traced child runs; doctor deterministic core checks. |
-| **Testear** | `node --test tests/*.test.mjs`; coverage gate; golden/holdout eval baselines; docs audit; verify/scan/audit:files; CI matrix and policy tests | 367 tests (both docs submodules; 354+13 skips without; 360+7 public-only); Node 20/22/24 + macOS 22; 3 coverage-gate tests skip on Node <22; bench/coverage/package/docs jobs in CI. |
+| **Testear** | `node --test tests/*.test.mjs`; coverage gate; golden/holdout eval baselines; docs audit; verify/scan/audit:files; CI matrix and policy tests | 402 tests (both docs submodules; 389+13 skips without; 395+7 public-only); Node 20/22/24 + macOS 22; 3 coverage-gate tests skip on Node <22; bench/coverage/package/docs jobs in CI. |
 
 ## Shared observability core and directory
 
@@ -35,6 +35,9 @@ dependencies (Node.js ≥20 stdlib) and deterministic artifacts.
   - `shared/bench-baseline.json`, `shared/quality-baseline.json`,
     `evals/baseline.json`, `evals/baseline-holdout.json` — versioned baselines
     with no volatile timestamps.
+  - `shared/scan-allowlist.json` — SHA-pinned triage allowlist auto-healed by
+    `tools/sync-heal.mjs` after sync (re-pin existing entries, remove obsolete
+    entries, never add new findings).
 - Privacy and redaction:
   - MCP tool arguments are deep-redacted: only schema-allowed keys are included,
     `scope` may be preserved only when it is an exact enum member, and all other
@@ -45,7 +48,8 @@ dependencies (Node.js ≥20 stdlib) and deterministic artifacts.
     `password`, `authorization`, `cookie`, `prompt`, `input`, `output`, etc.)
     are never stored raw. Free-form text/errors are scrubbed of secrets,
     bearer/basic headers, tokens and absolute/path-like strings and capped in
-    length.
+    length. Sanitizer hardening in 0.2.1 may over-redact borderline punctuation
+    (accepted low residual; no known secret leak).
   - No document content, raw queries, absolute paths, hostnames or secrets are
     written to traces; MCP stdout stays protocol-only.
 
@@ -63,7 +67,7 @@ Seven deterministic checks: `manifest` (bundle name, `bloodLatest` pin, counts,
 sources, tree SHAs, file counts), `lock` (sources present, tree SHA/fileCount
 coherence with manifest), `skills` (≥5 valid `SKILL.md` frontmatter names and
 descriptions), `routing` (default skill and rule targets exist, non-empty
-keywords), `guides` (17 registered topics and guide cards exist), `index`
+keywords), `guides` (18 registered topics and guide cards exist), `index`
 (committed index matches fresh rebuild), `freshness` (age from
 `manifest.generatedAt`/`lock.generatedAt` vs `--max-age-days`, default 30;
 stale is `warn`, not `fail`).
@@ -73,7 +77,7 @@ stale is `warn`, not `fail`).
   lines `[status] id: detail`.
 - Exit codes: `0` healthy, or warning state without `--fail-on-stale`; `1` any
   `fail` check, or `warn` when `--fail-on-stale` is set; `2` usage errors.
-- Verified output (`node tools/cli.mjs monitor`, 2027-01-01 snapshot):
+- Verified output (`node tools/cli.mjs monitor --json`, 2027-01-02 snapshot):
 
 ```json
 {
@@ -85,21 +89,31 @@ stale is `warn`, not `fail`).
   "failOnStale": false,
   "summary": { "ok": 7, "warn": 0, "fail": 0, "total": 7 },
   "checks": [
-    { "id": "manifest", "ok": true, "status": "ok", "detail": "bundle=blood-super-skills bloodLatest=v0.0.28 sources=16" },
+    { "id": "manifest", "ok": true, "status": "ok", "detail": "bundle=blood-super-skills bloodLatest=v0.0.30 sources=16" },
     { "id": "lock", "ok": true, "status": "ok", "detail": "sources=16 locked=16" },
     { "id": "skills", "ok": true, "status": "ok", "detail": "6 skills" },
     { "id": "routing", "ok": true, "status": "ok", "detail": "default=bloodlang rules=5" },
-    { "id": "guides", "ok": true, "status": "ok", "detail": "17 topics" },
-    { "id": "index", "ok": true, "status": "ok", "detail": "sections=2530 fresh=true" },
-    { "id": "freshness", "ok": true, "status": "ok", "detail": "generatedAt=2026-12-31T14:43:59.902Z maxAgeDays=30" }
+    { "id": "guides", "ok": true, "status": "ok", "detail": "18 topics" },
+    { "id": "index", "ok": true, "status": "ok", "detail": "sections=2636 fresh=true" },
+    { "id": "freshness", "ok": true, "status": "ok", "detail": "generatedAt=2027-01-02T02:55:08.864Z maxAgeDays=30" }
   ]
 }
 ```
 
 - CI: `monitor.yml` runs daily 07:00 UTC and on dispatch with
-  `monitor --fail-on-stale --max-age-days 14 --json`; failures open/update a
-  `staleness` issue, upload `monitor-report` artifact and fail the run. `ci.yml`
-  runs monitor advisory-only and uploads observability reports.
+  `monitor --fail-on-stale --max-age-days 14 --json`, then queries
+  `repos/anomalyco/blood/releases?per_page=100` (paginated) and runs
+  `scripts/check-upstream-release.mjs --releases reports/upstream-releases.json
+  --manifest knowledge/manifest.json --json` to compare the newest core
+  `vX.Y.Z` release with `manifest.bloodLatest` (satellite tags ignored).
+  Freshness/staleness or an upstream-behind result opens/updates a `staleness`
+  issue with both details, uploads the `monitor-report` artifact
+  (`monitor.json` + `upstream-release.json`) and fails the run. `ci.yml` runs
+  monitor advisory-only and uploads observability reports.
+- `scripts/check-upstream-release.mjs` can also be run locally against a saved
+  releases payload:
+  `node scripts/check-upstream-release.mjs --releases <file> --manifest knowledge/manifest.json [--json] [--fail-on-stale]`
+  (exit 0 ok/not behind, 1 behind with `--fail-on-stale` or invalid input, 2 usage).
 
 ## 2. Medir
 
@@ -132,7 +146,8 @@ regressions (>8× for index/message, 50×-class route and 20×-class search abov
 their floors). `--write-baseline` writes the baseline without timestamps or host
 data. Exit codes: `0` ok, `1` baseline missing/invalid or regression, `2` usage.
 
-Verified check output (`node tools/cli.mjs bench --json --check`, 2027-01-01):
+Verified check output (`node tools/cli.mjs bench --json --check`, 2027-01-02,
+machine-dependent latency values):
 
 ```json
 {
@@ -140,10 +155,10 @@ Verified check output (`node tools/cli.mjs bench --json --check`, 2027-01-01):
   "ok": true,
   "workload": { "runs": 5, "warmup": 2 },
   "benchmarks": {
-    "search": { "samples": 5, "p50Ms": 1.009, "p95Ms": 1.476 },
-    "route": { "samples": 5, "p50Ms": 0.361, "p95Ms": 0.405 },
-    "index_load": { "samples": 5, "p50Ms": 101.671, "p95Ms": 139.662 },
-    "mcp_message": { "samples": 5, "p50Ms": 85.454, "p95Ms": 89.507 }
+    "search": { "samples": 5, "p50Ms": 3.55, "p95Ms": 4.407 },
+    "route": { "samples": 5, "p50Ms": 0.682, "p95Ms": 0.729 },
+    "index_load": { "samples": 5, "p50Ms": 330.298, "p95Ms": 576.113 },
+    "mcp_message": { "samples": 5, "p50Ms": 188.448, "p95Ms": 198.177 }
   },
   "baseline": { "file": "shared/bench-baseline.json", "ok": true, "failures": [], "attempts": 1 }
 }
@@ -158,11 +173,15 @@ Verified check output (`node tools/cli.mjs bench --json --check`, 2027-01-01):
 
 - `bloodlang eval --json` reports per-set totals, pass rate, recall@k/MRR for QA,
   per-case `recallAtK`/`reciprocalRank`, holdout results and `--check` status.
-  Current: golden 109 routing + 75 QA = 184/184 (MRR 0.876889, recall@k 1),
-  holdout 8+8 = 16/16 (MRR 1); schema 2 baselines in `evals/`.
+  Current: golden 118 routing + 75 QA = 193/193 (MRR 0.879333, recall@k 1),
+  holdout 8+8 = 16/16 (MRR 1), 209 total with holdout; schema 2 baselines in
+  `evals/`. Semantic QA expectations can drift with upstream prose changes and
+  may require curation.
 - `npm run test:coverage` enforces thresholds `shared/quality-baseline.json`
-  (90 lines / 79 branches / 92 functions) against observed ~93.4–93.6% lines / ~84.4–84.7% branches / ~95.8% functions over
-  20 instrumented files (Node ≥22; CI Node 24). See [TESTING.md](TESTING.md).
+  (90 lines / 80 branches / 92 functions) against the stored measured baseline
+  (7492/7993 lines = 93.73%, 2744/3234 branches = 84.85%, 540/563 functions =
+  95.91%; reruns around 93.75/85.02/95.93%) over 22 instrumented files (Node ≥22;
+  CI Node 24). See [TESTING.md](TESTING.md).
 
 ## 3. Trazar
 
@@ -229,20 +248,20 @@ into deterministic `health.json` and `health.md`. There are no timestamps or
 hostnames; two runs produce byte-identical files. Status is `fail` when monitor
 has failures or eval fails; `warn` when only freshness is stale; otherwise
 `ok`. Exit codes: **`0` for `ok` or `warn`, `1` only for `fail`, `2` usage**.
-Verified `health.md` excerpt (2027-01-01):
+Verified `health.md` excerpt (2027-01-02):
 
 ```markdown
 # Blood SuperSkill Health Report
 
 - **Status:** ok
-- **Bundle:** blood-super-skills 0.2.0
-- **Blood latest:** v0.0.28
-- **Bundle generated:** 2026-12-31T14:43:59.902Z
+- **Bundle:** blood-super-skills 0.2.1
+- **Blood latest:** v0.0.30
+- **Bundle generated:** 2027-01-02T02:55:08.864Z
 
 ## Eval
 
-- Passed: 184/184
-- Routing: 109/109
+- Passed: 193/193
+- Routing: 118/118
 - Golden QA: 75/75
 
 ## Pillar coverage
@@ -253,7 +272,7 @@ Verified `health.md` excerpt (2027-01-01):
 | measure | yes | `bloodlang bench` | p50/p95 benchmarks: search, route, index_load, mcp_message with baseline --check |
 | trace | yes | `bloodlang trace` | append-only JSONL spans + per-run metrics in BLOODLANG_OBSERVABILITY_DIR |
 | observe | yes | `bloodlang report` | deterministic health.json + health.md aggregation |
-| test | yes | `bloodlang eval` | 184/184 eval cases pass; pipeline runs monitor,validate,index-check,eval |
+| test | yes | `bloodlang eval` | 193/193 eval cases pass; pipeline runs monitor,validate,index-check,eval |
 
 **Coverage:** 5/5 pillars
 ```
@@ -273,7 +292,7 @@ steps ok, summary `total=4, ok=4, skipped=0`, status `ok`.
 ### Doctor
 
 `bloodlang doctor [--json]` reports Node ≥20, bundle/skills validation, index
-freshness, provenance summary (491/491 files), docs submodules, HOME harness MCP
+freshness, provenance summary (525/525 files), docs submodules, HOME harness MCP
 config detection for opencode/claude/codex/cursor (including JSONC) and the five
 MCP tools. Deterministic (no timestamps, no absolute HOME), exit `0` when core
 checks pass (missing harness configs never fail core), `1` core failure.
@@ -282,25 +301,27 @@ checks pass (missing harness configs never fail core), `1` core failure.
 
 **Purpose:** enforce contracts and prevent regressions.
 
-- `node --test tests/*.test.mjs`: **367 tests** with both docs submodules;
-  354 pass + 13 explicit skips without docs submodules; 360 pass + 7 skips
+- `node --test tests/*.test.mjs`: **402 tests** with both docs submodules;
+  389 pass + 13 explicit skips without docs submodules; 395 pass + 7 skips
   public-only. CI runs Ubuntu Node 20/22/24 and macOS Node 22.
-- Coverage gate: thresholds 90/79/92 met (observed ~93.4–93.6% lines / ~84.4–84.7% branches / ~95.8% functions across runs; stored baseline counts unchanged)
-  over 20 instrumented files (Node ≥22; CI Node 24; 3 gate tests skip on
-  Node <22).
-- Evals: golden 184/184 (MRR 0.876889) + holdout 16/16 (MRR 1), `--check`
-  regression gate.
-- Provenance/scan/manifest: `verify` 491/491; `scan --strict` 492 files / 6
-  allowlisted / 0 unresolved / 0 stale; `audit:files` 123 rows / 123 files.
+- Coverage gate: thresholds 90/80/92 met (stored measured 93.73/84.85/95.91;
+  reruns ~93.75/85.02/95.93) over 22 instrumented files (Node ≥22; CI Node 24;
+  3 gate tests skip on Node <22).
+- Evals: golden 193/193 (118 routing + 75 QA, MRR 0.879333) + holdout 16/16
+  (MRR 1), `--check` regression gate, 209 total with holdout.
+- Provenance/scan/manifest: `verify` 525/525; `scan --strict` 526 files / 7
+  allowlisted / 0 unresolved / 0 stale; `audit:files` 126 rows / 126 files.
 - Docs audit: `docs:audit` (both) / `docs:audit:public` (CI) /
-  `docs:audit:internal` (require both).
+  `docs:audit:internal` (require both); validates anchors, nested/angle links,
+  CommonMark-aware placeholders and `docs/README.md` links.
 - MCP smoke: `node tools/smoke-mcp.mjs` asserts full handshake, stdout purity,
   empty stderr and clean close.
 - Package smoke: `npm run package:smoke` packs, extracts, runs CLI/MCP and
   checks exclusions.
 - Policy/workflow tests: `tests/pr-policy.test.mjs`, `tests/repo-policy.test.mjs`,
-  `tests/automation-policy.test.mjs`, with bootstrap simulations in a real git
-  repo and static/parsed YAML checks over every workflow.
+  `tests/automation-policy.test.mjs`, `tests/autonomy-sync.test.mjs`, with
+  bootstrap simulations in a real git repo and static/parsed YAML checks over
+  every workflow.
 
 ## Artifacts
 
@@ -312,6 +333,8 @@ checks pass (missing harness configs never fail core), `1` core failure.
 | Benchmark baseline | `shared/bench-baseline.json` | `bloodlang bench --write-baseline` |
 | Eval baselines | `evals/baseline.json`, `evals/baseline-holdout.json` | `bloodlang eval --accept --note` |
 | Coverage baseline | `shared/quality-baseline.json` | measured baseline + thresholds |
+| Sync allowlist heal report | JSON stdout from `tools/sync-heal.mjs --json` | `bloodlang sync` / `tools/sync-heal.mjs` |
+| Upstream release check | `reports/upstream-release.json` | `scripts/check-upstream-release.mjs` |
 | CI artifacts | `observability-*`, `coverage-log`, `package-tarball`, `bench`, `benchmark-reports`, `monitor-report`, `release-candidate` | GitHub Actions workflows |
 
 ## Reproducing the examples
@@ -325,6 +348,7 @@ node tools/cli.mjs report --json --out /tmp/bloodlang-report
 node tools/cli.mjs trace --list --json
 node tools/cli.mjs trace --last --json
 node tools/cli.mjs doctor --json
+node tools/sync-heal.mjs --dry-run --json
 ```
 
 ## Honesty rules

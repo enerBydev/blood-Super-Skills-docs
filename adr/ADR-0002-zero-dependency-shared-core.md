@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted — 2026-12-31
+accepted — 2026-12-31 (amended 2027-01-02)
 
 ## Context
 
@@ -26,7 +26,7 @@ server imports the same functions the CLI uses.
 - Installation is git/symlink/tarball based; no `npm install` is required.
 - The docs audit, install script and smoke test are also zero-dependency.
 - Coverage relies on Node's built-in coverage gate (Node ≥22; CI Node 24;
-  thresholds 90/79/92 over 20 instrumented files); no third-party test runner or
+  thresholds 90/80/92 over 22 instrumented files); no third-party test runner or
   linter is introduced.
 - CI avoids `npm ci` (no dependencies); npm is used only for `npm pack`,
   package smoke and dry-run validation.

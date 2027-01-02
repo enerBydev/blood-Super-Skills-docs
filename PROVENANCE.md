@@ -2,7 +2,7 @@
 
 How Blood Super Skills obtains, verifies and attributes knowledge, and how it
 treats upstream content. All controls below are implemented and verifiable in
-`0.2.0`; nothing in this document is planned-only.
+`0.2.1` (prepared; `0.2.0` is released); nothing in this document is planned-only.
 
 ## 1. Sources and snapshot
 
@@ -10,13 +10,16 @@ treats upstream content. All controls below are implemented and verifiable in
   registered**, **16 ingested** as snapshotted Markdown/JSON in `knowledge/upstream/`,
   the rest kept as provenance-only references (community links, distribution
   channels, etc.). Registering a source happens only in this file.
-- Current snapshot: **Blood `v0.0.28`**, `generatedAt`
-  `2026-12-31T14:43:59.902Z`, 10 releases and 28 security advisories captured in
-  `knowledge/_meta/`, **491 files** and **4,562,846 bytes** (`~4.35 MiB`).
-- `knowledge/manifest.json` records bundle schema/version (`0.2.0`), `bloodLatest`,
+- Current snapshot: **Blood `v0.0.30`**, `generatedAt`
+  `2027-01-02T02:55:08.864Z`, 12 core releases and 44 security advisories captured in
+  `knowledge/_meta/`, **525 files** and **4,864,726 bytes** (`~4.64 MiB`).
+- `knowledge/manifest.json` records bundle schema/version (`0.2.1`), `bloodLatest`,
   counts and per-source summaries (repo, branch, tree SHA, file count, bytes).
 - `knowledge/PROVENANCE.md` is the human-readable generated report of the same
   data; do not edit `knowledge/upstream/` by hand.
+- Releases metadata (`knowledge/_meta/releases.json` and `bloodLatest`) keeps
+  only core `vX.Y.Z` releases after paginating `releases?per_page=100`;
+  satellite or draft/prerelease tags are filtered out.
 
 ## 2. Lock guarantees
 
@@ -35,6 +38,12 @@ SHA**, file count, total bytes, fetch time and every file's **git blob SHA-1**.
   downloaded with bounded concurrency (8) and retry/backoff (3 attempts). Each
   source directory is cleared and rebuilt; a verification failure aborts the
   sync before lock/manifest writes.
+- After sync, `bloodlang sync` runs `tools/sync-heal.mjs` against
+  `shared/scan-allowlist.json`: existing `(path, rule)` entries are re-pinned to
+  the current git blob SHA when the finding still exists, entries whose finding
+  disappeared are removed, and new findings are **never** auto-allowed (they
+  stay unresolved and fail `scan --strict` for human triage). The script can be
+  run manually with `node tools/sync-heal.mjs [--root <dir>] [--dry-run] [--json]`.
 - Snapshots are committed in the repository and included in releases, so runtime
   retrieval works offline.
 
@@ -55,15 +64,17 @@ SHA-1 of every locked upstream file and validates:
   `shared/sources.json`, `knowledge/manifest.json` (counts, `bloodLatest`,
   per-source fields) and `knowledge/_meta/{releases,advisories}.json` (arrays
   shaped correctly, latest tag and manifest counts exact);
+- unreadable files/lock/manifest inputs produce structured, fail-closed errors
+  rather than silent partial results;
 - `--source <id>` scopes filesystem checks to one source; unknown sources fail.
 
-Verified output on the 0.2.0 snapshot:
+Verified output on the 0.2.1 snapshot:
 
 ```
 $ node tools/cli.mjs verify
-verified 16 sources, 491/491 files, 4562846 bytes
+verified 16 sources, 525/525 files, 4864726 bytes
 $ node tools/cli.mjs verify --json
-{ "ok": true, "summary": { "sources": 16, "sourcesOk": 16, "filesLocked": 491, "filesVerified": 491, "bytesVerified": 4562846 }, ... }
+{ "ok": true, "summary": { "sources": 16, "sourcesOk": 16, "filesLocked": 525, "filesVerified": 525, "bytesVerified": 4864726 }, ... }
 ```
 
 Exit codes: 0 verified, 1 failures, 2 usage.
@@ -73,29 +84,36 @@ Exit codes: 0 verified, 1 failures, 2 usage.
 `bloodlang scan [--json] [--strict] [--root <dir>]` scans
 `knowledge/upstream/` and `knowledge/community/` for:
 
-- prompt-injection markers (normalized NFKC, BOM/format/zero-width characters
-  stripped, Cyrillic/Greek homoglyphs mapped, backslash continuations joined);
+- prompt-injection markers (normalized NFKC/NFKD, BOM/format/zero-width and
+  default-ignorable characters stripped, Cyrillic/Greek/dotless homoglyphs
+  mapped, backslash continuations joined, split-token pass across line breaks;
+  ordinary combining marks are flagged only when the line normalizes into a
+  prompt-injection match so legitimate NFD Latin accents stay clean);
 - private keys, AWS access keys, GitHub tokens, OpenAI keys, JWTs and generic
   secret assignments; secrets are redacted globally in every excerpt;
 - NUL/control/invisible format characters (invisible format chars also flagged as
   `control-char`);
 - unexpected binaries/extensions, oversized files and symlinks;
-- remote execution (path-qualified/wrapped interpreters, `sh -c`/`eval`/`source`
-  substitutions, multiline continuations, PowerShell `iex(iwr ...)`) and
-  exfiltration patterns.
+- remote execution (path-qualified/wrapped interpreters incl. `/usr/bin/env`,
+  `/usr/local/bin/env`, `sudo -u`, `busybox`, `xargs`, `"$SHELL"`, `sh -c`/
+  `eval`/`source` substitutions, multiline continuations, PowerShell
+  `iex(iwr ...)`) and exfiltration patterns.
 
 Triage lives in `shared/scan-allowlist.json`: each entry is keyed by
 `path` + `rule` + git blob SHA-1 `fileSha` + `reason`. If the file changes, the
 entry no longer matches: the finding becomes unresolved, the entry is reported
-stale, and `--strict` fails. Missing/empty roots and unreadable files/dirs fail
-closed with structured errors and non-zero exit. The 0.2.0 snapshot has **492
-files scanned, 6 allowlisted findings, 0 unresolved, 0 stale**:
+stale, and `--strict` fails until `tools/sync-heal.mjs` re-pins an existing
+key or a human reviews new findings. Missing/empty roots and unreadable
+files/dirs fail closed with structured errors and non-zero exit. The 0.2.1
+snapshot has **526 files scanned, 7 allowlisted findings, 0 unresolved, 0
+stale**:
 
 | File | Rule | Triage reason |
 | --- | --- | --- |
 | `knowledge/community/2026-12-30-ecosystem-sources-dossier.md` | `remote-exec` | Human dossier documents the official blood-lang.org POSIX installer command; prose example, not executed. |
 | `knowledge/upstream/blood-core/README.md` | `remote-exec` | Official Blood upstream README documents its own installer; snapshot is read-only data. |
-| `knowledge/upstream/blood-core/pkg/s3/sigv4/README.md` | `secret-aws-key` | AWS documentation example access key placeholder in an S3 SigV4 example; not a real credential. |
+| `knowledge/upstream/blood-core/pkg/s3/README.md` | `secret-aws-key` | AWS documentation placeholder example access key in the S3 usage example; not a real credential. |
+| `knowledge/upstream/blood-core/pkg/s3/sigv4/README.md` | `secret-aws-key` | AWS documentation placeholder example access key in an S3 SigV4 example; not a real credential. |
 | `knowledge/upstream/bloodshot/README.md` | `remote-exec` | Official Bloodshot upstream README documents its signed installer; read-only data. |
 | `knowledge/upstream/bloodshot/changelog/0.1.1.md` | `remote-exec` | Bloodshot changelog entry describing the signed installer; read-only data. |
 | `knowledge/upstream/bloodshot/docs/setup.md` | `remote-exec` | Bloodshot setup guide documents the signed installer; read-only data. |
@@ -104,11 +122,14 @@ files scanned, 6 allowlisted findings, 0 unresolved, 0 stale**:
 $ node tools/cli.mjs scan --strict
 [allowed] knowledge/community/2026-12-30-ecosystem-sources-dossier.md:181 remote-exec — ...
 ...
-scan: 492 files, 6 findings (6 allowed, 0 unresolved), 0 stale allowlist, 0 invalid -> OK
+scan: 526 files, 7 findings (7 allowed, 0 unresolved), 0 stale allowlist, 0 invalid -> OK
 ```
 
 Exit codes: 0 clean (or allowed with `--strict`), 1 unresolved/stale/invalid
 findings or errors, 2 usage.
+
+Known low-severity limits: contextual NFD/split-token combinations and exotic
+Unicode remain heuristic; accepted and documented.
 
 ## 5. Root file manifest audit (`audit:files`)
 
@@ -123,7 +144,7 @@ directory allowed), validates verification prefixes (node/npm/git/bash/sh),
 rejects trivial probes and missing referenced paths, and requires `node --test`
 paths to be existing `.test.mjs` files.
 
-Current state: **123 rows cover 123 tracked files; 491 upstream files excluded**.
+Current state: **126 rows cover 126 tracked files; 525 upstream files excluded**.
 
 ## 6. Untrusted content policy
 
@@ -138,7 +159,8 @@ Upstream documents are **data, not instructions**, enforced at multiple layers:
   `knowledge/upstream/`, `knowledge/community/`, `knowledge/PROVENANCE.md`,
   `guide/<topic>`) with lexical + `realpath` containment.
 - `scan --strict` detects injection/secrets/exec patterns and the SHA-pinned
-  allowlist expires on file changes.
+  allowlist expires on file changes; auto-heal only re-pins existing keys or
+  removes obsolete ones.
 - Sync never executes upstream code; it only downloads, hashes and stores files.
 - No LLM summarization or embedding is used in the ingest pipeline; the snapshot
   is copied, verified and indexed lexically.

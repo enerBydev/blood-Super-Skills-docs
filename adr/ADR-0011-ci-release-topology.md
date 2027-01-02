@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted — 2027-01-01
+accepted — 2027-01-01 (amended 2027-01-02)
 
 ## Context
 
@@ -24,13 +24,16 @@ non-goals such as real npm publishing without credentials.
   `docs` (public-only audit; asserts internal docs absent), `bench` (measure +
   `--check`, artifact).
 - **PR policy (`pr-policy.yml` + `scripts/check-pr-policy.mjs`):** Conventional
-  Commits title, issue link for human PRs (bots exempt but topology applies),
-  branch topology (`develop` accepts `issue-*`, `blood-sync/*`, `docs/*`,
-  `dependabot/*`, `sync/*`; `main` only `develop`, `staging`, `hotfix/*`;
-  `staging` rejects PRs; other bases rejected), workflow tamper guard requiring
-  `policy-change` label for edits to `pr-policy.yml`; runs the trusted base
-  script with same-repo bootstrap fallback only when the base lacks it (fork PRs
-  refused).
+  Commits title, issue link for human PRs outside code/comments (bots exempt but
+  topology applies), branch topology (`develop` accepts `issue-*`,
+  `blood-sync/*`, `docs/*`, `dependabot/*`, `sync/*`; `main` only `develop`,
+  `staging`, `hotfix/*`; `staging` rejects PRs; other bases rejected), workflow
+  tamper guard requiring `policy-change` label for edits to `pr-policy.yml`;
+  runs the trusted base script with same-repo bootstrap fallback only when the
+  base lacks it (fork PRs refused); supports `workflow_dispatch` with required
+  `pr_number` input resolving the PR event via `gh api` against the trusted base
+  checkout; realpath main-module guard prevents silent no-op under symlinked
+  paths.
 - **Temporary staging (`staging.yml`):** `staging` is created on demand from
   `develop`, runs the release-candidate gate (tests, validate, eval --check
   --holdout, index --check, verify, scan --strict, audit:files, docs audit public,
@@ -38,18 +41,23 @@ non-goals such as real npm publishing without credentials.
   uploads the `release-candidate` artifact; deleted after promotion.
   `sync-main-to-develop.yml` opens the `main → develop` back-merge PR after a
   non-prerelease GitHub release (or dispatch).
-- **Living automation:** `blood-sync.yml` (PR to `develop` with full gate,
-  `knowledge-sync` label, `sync-failure` issue, best-effort CI dispatch),
-  daily `monitor.yml` (staleness issue/artifact), weekly `benchmark.yml`
-  (artifact), `docs.yml` (public docs Pages build/deploy on `main`),
-  `codeql.yml`, `scorecard.yml`, `dependency-review.yml` (read-only; skips the
-  review action with an explicit notice while `package.json` declares zero
-  dependencies and runs `fail-on-severity: high` once dependencies are added),
-  Dependabot; all actions pinned to 40-hex SHAs. Permissions are least
-  privilege at workflow/job scope: read-only top-level for CI, PR policy,
-  staging, benchmark, docs, CodeQL, Scorecard, dependency-review and
-  publish-npm; write scopes only where required (`blood-sync`
-  contents/pull-requests/issues, `monitor` issues, `release` contents,
+- **Living automation:** `blood-sync.yml` (PR to `develop` with full gate
+  including allowlist auto-heal via `tools/sync-heal.mjs`, `knowledge-sync`
+  label, `sync-failure` issue; `actions: write`; dispatches `ci.yml` and
+  `pr-policy.yml` with `pr_number` and attempts best-effort squash auto-merge),
+  daily `monitor.yml` (freshness plus upstream core release check via
+  `scripts/check-upstream-release.mjs`, staleness issue, `monitor-report`
+  artifact), weekly `benchmark.yml` (artifact), `docs.yml` (public docs Pages
+  build/deploy on `main`), `codeql.yml`, `scorecard.yml`,
+  `dependency-review.yml` (read-only; skips the review action with an explicit
+  notice while `package.json` declares zero dependencies and runs
+  `fail-on-severity: high` once dependencies are added), Dependabot (recursive
+  clones skip `docs/internal` because `.gitmodules` sets `update = none`; both
+  docs submodules declare `branch = main`); all actions pinned to 40-hex SHAs.
+  Permissions are least privilege at workflow/job scope: read-only top-level for
+  CI, PR policy, staging, benchmark, docs, CodeQL, Scorecard, dependency-review
+  and publish-npm; write scopes only where required (`blood-sync`
+  contents/pull-requests/issues/actions, `monitor` issues, `release` contents,
   `sync-main-to-develop` contents/pull-requests, `docs` deploy pages + id-token,
   `codeql` analyze security-events, `scorecard` analysis security-events +
   id-token, `publish-npm` publish job id-token only).
@@ -58,19 +66,26 @@ non-goals such as real npm publishing without credentials.
   section (fence-aware) and non-empty Unreleased + `--tag`; `release.yml` runs on
   tags `v*`/dispatch, checks out the tag, runs full gate + coverage + package
   smoke, builds tarball, sorted `SHA256SUMS` and deterministic SBOM JSON, extracts
-  release notes from CHANGELOG, creates the GitHub Release and verifies downloaded
-  assets by sha256. `publish-npm.yml` is manual dry-run by default; real publish
-  requires `NPM_TOKEN` and job-scoped `id-token: write`.
+  release notes from CHANGELOG with the fence-aware `extractReleaseNotes` parser,
+  creates the GitHub Release and verifies downloaded assets by sha256.
+  `publish-npm.yml` is manual dry-run by default; real publish uses `NPM_TOKEN`
+  and job-scoped `id-token: write`, currently blocked by EOTP/2FA (no npm package
+  published; operator action pending). Branch protection is applied on `main` and
+  `develop` with 9 required checks; the release PR `staging → main` uses a merge
+  commit (not squash), `develop` is aligned to `main` by fast-forward (back-merge
+  only if unavailable), and the aggregator tracks branch `main` pinned to the
+  release commit.
 
 ## Consequences
 
 - Every PR to `develop`/`main` runs the same quality gates on supported
   runtimes; public CI never needs SSH or secrets.
-- Branch protection and Pages enablement remain operator actions with recorded
-  evidence; the workflows provide exact check names for required status checks.
+- Branch protection (9 required checks on `main` and `develop`) and Pages are
+  applied; the workflows provide exact check names for required status checks.
 - Release tags stay a human decision (workflow never creates tags), artifacts are
   reproducible and verified, and npm publication is decoupled from the GitHub
   release.
-- Known limitations (sync CI dispatch best-effort, release-notes extraction not
-  fence-aware, SC2034 unused variable warning, hotfix bootstrap window) are
-  documented as known limitations.
+- Known limitations (sync CI dispatch and auto-merge best-effort, semantic QA
+  drift requiring curation, hotfix bootstrap window, Dependabot live
+  re-evaluation pending on `main`, npm EOTP/2FA blocker) are documented as known
+  limitations.
