@@ -45,7 +45,7 @@ feature/issue PRs. `main` only accepts `develop`, `staging` or `hotfix/*`;
 `staging` never receives feature PRs. The release PR `staging → main` is merged
 with a **merge commit (not squash)** so `main` contains the full `develop`
 history, and `develop` is then aligned to `main` by fast-forward (back-merge
-(via `sync-main-to-develop.yml` only if fast-forward is unavailable).
+via `sync-main-to-develop.yml` only if fast-forward is unavailable).
 No force-push. See [adr/ADR-0006-branch-model.md](adr/ADR-0006-branch-model.md),
 [adr/ADR-0011-ci-release-topology.md](adr/ADR-0011-ci-release-topology.md) and
 [guides/PUBLISHING.md](guides/PUBLISHING.md).
