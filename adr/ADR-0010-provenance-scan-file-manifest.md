@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted — 2027-01-01
+accepted — 2027-01-01 (amended 2027-01-02)
 
 ## Context
 
@@ -24,13 +24,15 @@ expires when files change.
   `bloodlang verify` is integrated into `validate` and summarized by `doctor`.
 - **Untrusted-content scan (`scan`):** `tools/scan.mjs` scans
   `knowledge/upstream/` and `knowledge/community/` for prompt injection (with
-  NFKC, BOM/format stripping, Cyrillic/Greek homoglyph mapping and continuation
-  joining), secrets/tokens (redacted globally from excerpts), control/NUL/
-  invisible format characters, unexpected binaries/extensions, oversized files,
-  symlinks, remote-exec and exfiltration. Triage is a versioned allowlist
-  `shared/scan-allowlist.json` keyed by path + rule + git blob SHA-1 + reason;
-  changed files expire the entry, report stale and fail `--strict`. Missing/empty
-  roots and unreadable files fail closed with structured errors.
+  NFKC/NFKD, BOM/format/default-ignorable stripping, Cyrillic/Greek/dotless
+  homoglyph mapping, continuation joining and split-token passes), secrets/tokens
+  (redacted globally from excerpts), control/NUL/invisible format characters,
+  unexpected binaries/extensions, oversized files, symlinks, remote-exec and
+  exfiltration. Triage is a versioned allowlist `shared/scan-allowlist.json`
+  keyed by path + rule + git blob SHA-1 + reason; changed files expire the entry,
+  report stale and fail `--strict`. After sync, `tools/sync-heal.mjs` re-pins
+  existing entries and removes obsolete ones, never auto-allowing new findings.
+  Missing/empty roots and unreadable files fail closed with structured errors.
 - **Root file manifest (`audit:files`):** root `FILE-MANIFEST.md` lists every
   tracked file except `knowledge/upstream/**` (inventoried by
   `shared/source-lock.json`), with specific purpose and runnable verification.
@@ -44,13 +46,13 @@ expires when files change.
 
 ## Consequences
 
-- The committed bundle is verifiable offline (491/491 files, 16 sources,
-  4,562,846 bytes) and the scan state is explicit (492 files, 6 allowlisted,
+- The committed bundle is verifiable offline (525/525 files, 16 sources,
+  4,864,726 bytes) and the scan state is explicit (526 files, 7 allowlisted,
   0 unresolved/stale).
 - Legitimate upstream examples require explicit SHA-pinned triage entries with
   reasons; changing the file forces re-triage.
-- Scanner heuristics (remote-exec wrappers, Unicode combining) stay intentionally
+- Scanner heuristics (contextual NFD/split-token Unicode) stay intentionally
   conservative; residual false negatives/positives are documented as known
-  limitations with improvement plans rather than hidden.
+  low-severity limitations rather than hidden.
 - Every new tracked root file must add a manifest row with a real verification
   command or the audit fails.

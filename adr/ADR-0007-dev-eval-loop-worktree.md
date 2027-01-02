@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted — 2026-12-31
+accepted — 2026-12-31 (amended 2027-01-02)
 
 ## Context
 
@@ -31,7 +31,9 @@ Use a two-role loop with isolated worktrees:
 - **Loop:** dev → handoff → eval; blocking findings or failed acceptance return
   to the same dev branch, followed by a new eval round. Non-blocking residuals
   are recorded in the risk register. Only after PASS does the orchestrator
-  merge docs first, pin gitlinks, and squash-merge the main PR to `develop`.
+  merge docs first, pin gitlinks, and squash-merge the issue PR to `develop`
+  (release PRs `staging → main` use a merge commit; aggregator `main` pins the
+  release commit).
 - **Model policy:** dev and eval roles use separate model assignments chosen by
   the operator; if a provider is unavailable the operator may approve a
   documented fallback, but roles, contexts and quality gates remain separate.

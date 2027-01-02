@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted — 2026-12-31
+accepted — 2026-12-31 (amended 2027-01-02)
 
 ## Context
 
@@ -29,9 +29,15 @@ that repo. Relative Markdown links may not cross docs repositories. Update order
 is: merge in the docs repo first, then check out the exact commit in the
 submodule and commit the new gitlink in the main repo. Automation must not use
 `git submodule update --remote`; the gitlink is the source of truth.
-`scripts/audit-docs.mjs` (zero-dep) enforces URLs, manifests, links, symlinks,
-required files and placeholder rules, with a public-only mode for CI and
-`--require-internal` for full checks.
+`.gitmodules` declares `branch = main` for both docs submodules and
+`update = none` for `docs/internal`, so recursive clones (including
+Dependabot's shallow recursive clone) skip the private SSH repository and leave
+the superproject clean; explicit opt-in is
+`git -c submodule.docs/internal.update=checkout submodule update --init docs/internal`.
+`scripts/audit-docs.mjs` (zero-dep) enforces URLs, manifests, links
+(including local anchors, nested/balanced destinations and `docs/README.md`),
+symlinks, required files and CommonMark-aware placeholder rules, with a
+public-only mode for CI and `--require-internal` for full checks.
 
 ## Consequences
 

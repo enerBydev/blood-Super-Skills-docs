@@ -22,21 +22,32 @@ git submodule update --init --recursive   # existing checkout
 
 The optional private documentation repository is skipped by default: the main
 repository's `.gitmodules` sets `update = none` for it, so recursive clones
-(including automated shallow clones) only initialize `docs/public` and leave the
-superproject clean. A plain clone can initialize public documentation explicitly
-with:
+(including automated shallow clones and Dependabot) only initialize
+`docs/public` and leave the superproject clean. A plain clone can initialize
+public documentation explicitly with:
 
 ```bash
 git submodule update --init docs/public
 ```
 
+When SSH access to the private repository is configured, initialize or update
+`docs/internal` by overriding the update policy for that command:
+
+```bash
+git -c submodule.docs/internal.update=checkout submodule update --init docs/internal
+```
+
+Dependabot live verification with `update = none` is pending once `v0.2.1`
+reaches `main`; earlier Dependabot failures came from recursive clones trying to
+fetch the private SSH submodule and leaving `docs/public` dirty.
+
 ## Status at a glance
 
-- **Skill/bundle version:** `0.2.0` (`VERSION`, `package.json`, `.claude-plugin/plugin.json`, `knowledge/manifest.json#bundleVersion`).
-- **Release state:** `v0.2.0` is the release candidate version in the repository; the orchestrator promotes `develop → staging → main`, tags `v0.2.0` and runs the tag-triggered release workflow that publishes the GitHub Release (tarball, `SHA256SUMS`, SBOM). The npm package is **not published** (dry-run workflow only; real publish requires `NPM_TOKEN`). See [RELEASE.md](RELEASE.md).
-- **Blood snapshot:** `v0.0.28`, `generatedAt` `2026-12-31T14:43:59.902Z`, 39 registered sources / 16 ingested sources, 491 files / 4,562,846 bytes, 480 indexed documents, 2530 index sections (30,177 terms), 17 official guide cards, 6 Agent Skills.
-- **Verification (0.2.0):** 367 tests pass with both docs submodules initialized (354 pass + 13 explicit skips without docs submodules; 360 pass + 7 explicit skips public-only); Node 20/22/24 and macOS 22 CI matrix; coverage thresholds 90/79/92 met (observed ~93.4–93.6% lines / ~84.4–84.7% branches / ~95.8% functions across runs; stored baseline counts unchanged) over 20 instrumented files (Node ≥22); evals 109 routing + 75 golden QA (MRR 0.876889, recall@k 1) = 184 golden cases plus 16 holdout cases (MRR 1); `validate` OK; `verify` 491/491 files; `scan --strict` 492 files / 6 SHA-pinned allowlisted findings / 0 unresolved / 0 stale; `audit:files` 123 rows covering 123 tracked files (491 upstream files excluded and lock-verified); index fresh at 2530 sections; MCP smoke asserts strict stdout purity; package smoke verifies a 567-file tarball (~4.48 MB) excludes internal docs/tests/evals/backups.
-- **Implemented in 0.2.0:** the five observability pillars (`monitor`, `bench`, `trace`, `report`, `pipeline`), full offline provenance `verify`, untrusted-content `scan` with SHA-pinned allowlist, root file manifest audit, strict read allowlist and CLI/MCP contract validation, `doctor`, hardened installer and MCP registration for OpenCode/Claude Code/Codex/Cursor, golden/holdout eval harness with versioned baselines, 13 CI/security/release workflows, docs federation audit. See [REQUIREMENTS.md](REQUIREMENTS.md) for the item-by-item verification matrix.
+- **Skill/bundle version:** `0.2.1` (`VERSION`, `package.json`, `.claude-plugin/plugin.json`, `knowledge/manifest.json#bundleVersion`), prepared on 2027-01-02 and pending promotion by the repository operator/orchestrator.
+- **Release state:** `v0.2.0` is released on GitHub: tag/release `v0.2.0` on `0e76912` (release run `53226615584`) with tarball `blood-super-skills-0.2.0.tgz` (4,482,727 B), `SHA256SUMS` (196 B) and `blood-super-skills-0.2.0.sbom.json` (104,752 B); GitHub Pages is live at https://enerbydev.github.io/blood-Super-Skills/ (HTTP 200, docs run `53226579848`); branch protection with 9 required checks is applied on `main` and `develop`; the `enerBydev/MySuperSkills` aggregator tracks branch `main` pinned to the release commit (`7b2a758` predates this policy and is on `develop`; `v0.2.1` pins `main`). `v0.2.1` is prepared in the repository and pending operator promotion. The npm package is **not published** (dry-run workflow only; publish run `53236039159` failed with EOTP/2FA required and `blood-super-skills` returns 404 on npm). See [RELEASE.md](RELEASE.md).
+- **Blood snapshot:** `v0.0.30`, `generatedAt` `2027-01-02T02:55:08.864Z`, 39 registered sources / 16 ingested sources, 525 files / 4,864,726 bytes, 514 indexed documents, 2636 index sections (32,001 terms), 18 official guide cards, 6 Agent Skills, 12 core releases and 44 advisories.
+- **Verification (0.2.1):** 402 tests pass with both docs submodules initialized (389 pass + 13 explicit skips without docs submodules; 395 pass + 7 explicit skips public-only); Node 20/22/24 and macOS 22 CI matrix; coverage thresholds 90/80/92 met (stored measured baseline 7492/7993 lines = 93.73%, 2744/3234 branches = 84.85%, 540/563 functions = 95.91%; runs vary around 93.75% lines / 85.02% branches / 95.93% functions) over 22 instrumented files (Node ≥22); evals 118 routing + 75 golden QA (MRR 0.879333, recall@k 1) = 193 golden cases plus 16 holdout cases (MRR 1), 209 total with holdout; `validate` OK; `verify` 525/525 files; `scan --strict` 526 files / 7 SHA-pinned allowlisted findings / 0 unresolved / 0 stale; `audit:files` 126 rows covering 126 tracked files (525 upstream files excluded and lock-verified); index fresh at 2636 sections; MCP smoke asserts strict stdout purity; package smoke verifies a tarball excludes internal docs/tests/evals/backups.
+- **Implemented in 0.2.1:** the five observability pillars (`monitor`, `bench`, `trace`, `report`, `pipeline`), full offline provenance `verify`, untrusted-content `scan` with SHA-pinned allowlist and automatic allowlist healing (`tools/sync-heal.mjs` re-pins existing findings and removes obsolete entries, never auto-allows new findings), upstream core-release freshness check (`scripts/check-upstream-release.mjs` and daily `monitor.yml`), root file manifest audit, strict read allowlist and CLI/MCP contract validation, `doctor`, hardened installer and MCP registration for OpenCode/Claude Code/Codex/Cursor, golden/holdout eval harness with versioned baselines, routing `context_gate` for foreign tech stacks, 13 CI/security/release workflows with workflow dispatch and best-effort auto-merge in `blood-sync.yml`, docs federation audit and CI, Dependabot private-submodule skip policy. See [REQUIREMENTS.md](REQUIREMENTS.md) for the item-by-item verification matrix.
 
 ## Contents
 
@@ -48,7 +59,7 @@ git submodule update --init docs/public
 | [TESTING.md](TESTING.md) | Test suites, commands, CI matrix, coverage gate, eval datasets, baseline and package smoke. |
 | [OBSERVABILITY.md](OBSERVABILITY.md) | The five pillars — Monitorear, Medir, Trazar, Observar, Testear — with real commands, artifacts, exit codes and verified sample output. |
 | [HARNESSES.md](HARNESSES.md) | Supported agent harnesses, installer, MCP registration, backups, dry-run and verification. |
-| [PROVENANCE.md](PROVENANCE.md) | Knowledge provenance model, lock guarantees, `verify`, `scan` allowlist, untrusted-content policy and file manifest audit. |
+| [PROVENANCE.md](PROVENANCE.md) | Knowledge provenance model, lock guarantees, `verify`, `scan` allowlist, auto-heal policy, untrusted-content policy and file manifest audit. |
 | [RELEASE.md](RELEASE.md) | Versioning, branch promotion, CI required checks, release workflow artifacts, rollback and current release state. |
 | [guides/OFFLINE-INSTALL.md](guides/OFFLINE-INSTALL.md) | Copying and installing the skill on connected and air-gapped machines. |
 | [guides/PUBLISHING.md](guides/PUBLISHING.md) | Publishing the skill repository, enabling sync/Pages automation and registering it as a submodule. |
@@ -74,7 +85,7 @@ git submodule update --init docs/public
 
 ## Required warnings
 
-- **Blood is pre-alpha.** It breaks compatibility before 1.0. This skill pins a verified snapshot (**Blood `v0.0.28`**) and repeats the upstream warnings; it never raises any guarantee above the upstream sources.
+- **Blood is pre-alpha.** It breaks compatibility before 1.0. This skill pins a verified snapshot (**Blood `v0.0.30`**) and repeats the upstream warnings; it never raises any guarantee above the upstream sources.
 - **Cryptography and TLS are unaudited.** Do not treat Blood's crypto/TLS guidance as production security assurance.
 - **The ownership checker has known gaps.** Do not claim that a successful compile or check proves full ownership correctness.
 - **Do not open external PRs or issues against `anomalyco/blood`.** Findings are documented locally; this project does not submit upstream changes.

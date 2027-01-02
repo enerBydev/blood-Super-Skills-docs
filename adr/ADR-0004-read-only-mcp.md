@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted — 2027-01-01 (amended from 2026-12-31; implementation completed in 0.2.0)
+accepted — 2027-01-01 (amended 2027-01-02; implementation completed in 0.2.0, hardened 0.2.1)
 
 ## Context
 

@@ -6,7 +6,7 @@ symlinks; it does not copy files or use the network.
 
 ## 1. Supported harnesses
 
-| Harness | Skills target (global) | Skills target (project) | MCP configuration (0.2.0) |
+| Harness | Skills target (global) | Skills target (project) | MCP configuration (0.2.1) |
 | --- | --- | --- | --- |
 | **OpenCode** | `${XDG_CONFIG_HOME:-~/.config}/opencode/skills` | `.opencode/skills` | `opencode.json` → `mcp.servers.bloodlang` with `type: "local"`, `command: ["node", "<root>/mcp/server.mjs"]`, `enabled: true`; adapter `adapters/opencode-mcp.json`; `register-mcp.mjs opencode` writes `<XDG_CONFIG_HOME:-~/.config>/opencode/opencode.json`. |
 | **Claude Code** | `~/.claude/skills` | `.claude/skills` | `~/.claude.json` → `mcpServers.bloodlang` `{ type: "stdio", command: "node", args: ["<root>/mcp/server.mjs"] }`; adapter `adapters/claude-mcp.json`; plugin manifests in `.claude-plugin/` and `.mcp.json` using `${CLAUDE_PLUGIN_ROOT}`; `register-mcp.mjs claude` writes `~/.claude.json`. |
@@ -74,8 +74,8 @@ Behavior per target:
 
 - **All targets:** idempotent; if already registered, no file change and no
   backup; existing config is parsed/validated **before** any backup or write;
-  malformed JSON/JSONC/TOML fails closed with exit 1 and leaves the file
-  untouched (no backup). Backups are created only when an existing file is
+  malformed JSON/JSONC/TOML or unreadable config fails closed with exit 1 and
+  leaves the file untouched (no backup). Backups are created only when an existing file is
   actually updated: first `<path>.bak-bloodlang`, then `.bak-bloodlang.1`,
   `.bak-bloodlang.2`, … New files are created without a backup.
 - **`opencode`:** reads existing `~/.config/opencode/opencode.json`
@@ -87,15 +87,16 @@ Behavior per target:
 - **`cursor`:** reads/creates `~/.cursor/mcp.json` and sets
   `mcpServers.bloodlang` (`command: "node"`, `args: [server]`).
 - **`codex`:** manages the marked `[mcp_servers.bloodlang]` block in
-  `~/.codex/config.toml`. A structural TOML parser/validator runs first and
-  fails closed on malformed TOML (bad tables, duplicate tables, unclosed
-  strings/arrays/inline tables, invalid escapes, trailing text). Any valid
-  existing `mcp_servers.bloodlang` definition (trailing-comment table headers,
-  quoted keys, inline tables under `[mcp_servers]`, root-dotted assignments or
-  dotted subkeys) is detected and left untouched without duplication; malformed
-  managed markers are rejected. Note: the structural validator is conservative
-  and does not implement the full TOML 1.0 grammar (e.g. multiline-string edge
-  cases); this is a documented limitation.
+  `~/.codex/config.toml`. A strict structural TOML parser/validator runs first
+  and fails closed on malformed TOML (bad tables, duplicate tables, unclosed
+  strings/arrays/inline tables, invalid escapes, trailing text, unreadable
+  input). Any valid existing `mcp_servers.bloodlang` definition (trailing-comment
+  table headers, quoted keys, inline tables under `[mcp_servers]`, root-dotted
+  assignments or dotted subkeys) is detected and left untouched without
+  duplication; malformed managed markers are rejected. Note: the validator
+  implements a conservative TOML subset and not the full TOML 1.0 grammar
+  (e.g. multiline-string edge cases); this is a documented low-severity
+  limitation.
 - **`--dry-run`:** prints `would create`/`would update`/`already registered`
   without writing files or backups.
 - Works when invoked through symlinked repo paths (realpath-based main-entry
@@ -106,7 +107,7 @@ Behavior per target:
 ```bash
 node tools/cli.mjs status                 # version, Blood pin, counts, index
 node tools/cli.mjs validate               # bundle, skills, routing, guides, verify, index
-node tools/cli.mjs guide list             # 17 guide topics
+node tools/cli.mjs guide list             # 18 guide topics
 node tools/cli.mjs doctor --json          # Node, bundle, index, provenance, docs, HOME MCP configs
 node tools/smoke-mcp.mjs                  # full MCP handshake + strict stdout purity/stderr/close
 node tools/register-mcp.mjs --dry-run     # plan MCP registration without writes

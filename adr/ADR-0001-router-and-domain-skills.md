@@ -22,9 +22,11 @@ Provide one router skill (`bloodlang`) plus five domain skills
 upstream files in `knowledge/upstream/`. Routing is deterministic and shared:
 both the CLI `bloodlang route` and the MCP tool `bloodlang_route` read
 `shared/routing.json`, with word-boundary keyword matching and weighted scores.
-`evals/routing.json` (109 cases), `evals/golden-qa.json` (75 cases) and
-`evals/holdout.json` (8 routing + 8 QA held out for generalization) cover the
-behavior with schema 2 baselines. The decision extends the base skill topology
+`evals/routing.json` (118 cases, including a `context_gate` that suppresses
+generic keyword matches for foreign tech stacks without Blood markers),
+`evals/golden-qa.json` (75 cases) and `evals/holdout.json` (8 routing + 8 QA
+held out for generalization) cover the behavior with schema 2 baselines
+(golden 193/193, MRR 0.879333; holdout 16/16). The decision extends the base skill topology
 to the six canonical skills described in
 [ARCHITECTURE.md](../architecture/ARCHITECTURE.md).
 

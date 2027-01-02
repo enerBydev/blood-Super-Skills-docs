@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted — 2027-01-01 (amended from 2026-12-31; full controls implemented in 0.2.0)
+accepted — 2027-01-01 (amended 2027-01-02; full controls implemented in 0.2.0, hardened in 0.2.1)
 
 ## Context
 
@@ -18,7 +18,8 @@ injection). Secrets or malicious content could hide in upstream files.
   (39 registered, 16 ingested). `shared/source-lock.json` records per source
   repo, branch, GitHub tree SHA, file count, total bytes, fetch time and each
   file's git blob SHA-1. `knowledge/manifest.json` and
-  `knowledge/PROVENANCE.md` summarize the snapshot (491 files, 4,562,846 bytes);
+  `knowledge/PROVENANCE.md` summarize the snapshot (525 files, 4,864,726 bytes,
+  Blood `v0.0.30`, 12 core releases, 44 advisories);
   `knowledge/upstream/` is generated and never hand-edited.
 - **Verification during sync:** every downloaded blob is verified against the
   tree's git blob SHA-1 (`sha1("blob <n>\0" + bytes)`); a mismatch fails the
@@ -33,13 +34,17 @@ injection). Secrets or malicious content could hide in upstream files.
   CLI reads are read-only and restricted to the strict allowlist; `bloodlang
   scan --strict` detects injection markers, secrets, control/NUL/invisible
   characters, unexpected binaries/symlinks, remote-exec and exfiltration, with a
-  versioned allowlist bound to file SHA-1 that expires on change (6 benign
-  allowlisted findings, 0 unresolved/stale).
+  versioned allowlist bound to file SHA-1 that expires on change (526 scanned
+  files, 7 benign allowlisted findings, 0 unresolved/stale). After sync,
+  `tools/sync-heal.mjs` re-pins existing `(path, rule)` entries and removes
+  obsolete entries, never auto-allowing new findings. Known low-severity limits
+  (contextual NFD/split-token Unicode, sanitizer over-redaction, conservative
+  TOML subset) are documented.
 - **No LLM in the pipeline:** sync copies, verifies and indexes; it does not
   summarize or invent content. Each source keeps its license and attribution.
 - **Root file audit:** root `FILE-MANIFEST.md` plus `scripts/audit-files.mjs`
   covers all tracked files except `knowledge/upstream/**` (inventoried by the
-  lock), with specific purposes and runnable verification (123 rows / 123 files).
+  lock), with specific purposes and runnable verification (126 rows / 126 files).
 
 ## Consequences
 
@@ -50,5 +55,5 @@ injection). Secrets or malicious content could hide in upstream files.
 - Skills and prompts keep warning that upstream is pre-alpha, crypto/TLS is
   unaudited, the ownership checker has gaps, and no external PRs may be opened
   against `anomalyco/blood`.
-- Residual scanner heuristic limits (remote-exec wrappers, Unicode combining)
-  are documented as known limitations with improvement plans.
+- Residual scanner heuristic limits (contextual NFD/split-token Unicode) are
+  documented as known low-severity limitations.

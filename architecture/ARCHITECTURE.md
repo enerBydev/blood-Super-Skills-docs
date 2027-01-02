@@ -1,6 +1,6 @@
 # Architecture — BloodLang SuperSkill
 
-This document describes the architecture of Blood Super Skills `0.2.0`.
+This document describes the architecture of Blood Super Skills `0.2.1` (prepared; `0.2.0` is released).
 Decision records are indexed in [adr/README.md](../adr/README.md); requirements
 are in [REQUIREMENTS.md](../REQUIREMENTS.md), the public interface in
 [API.md](../API.md), provenance in [PROVENANCE.md](../PROVENANCE.md) and
@@ -15,10 +15,10 @@ observability in [OBSERVABILITY.md](../OBSERVABILITY.md).
    produce identical index bytes; every upstream file is content-verified. See
    [ADR-0003](../adr/ADR-0003-deterministic-lexical-retrieval.md).
 3. **Fast and light:** zero npm dependencies, Node.js ≥20 stdlib only; the
-   current bundle is 491 files / 4,562,846 bytes (~4.35 MiB) of Markdown/JSON and
-   the index is a single JSON file loaded on demand per search/tool call (480
-   documents, 2530 sections, 30,177 terms, 493,387 tokens). Search is in-memory
-   BM25 over ~2.5k sections; latency is protected by the benchmark baseline. See
+   current bundle is 525 files / 4,864,726 bytes (~4.64 MiB) of Markdown/JSON and
+   the index is a single JSON file loaded on demand per search/tool call (514
+   documents, 2636 sections, 32,001 terms, 523,404 tokens). Search is in-memory
+   BM25 over ~2.6k sections; latency is protected by the benchmark baseline. See
    [ADR-0002](../adr/ADR-0002-zero-dependency-shared-core.md) and
    [OBSERVABILITY.md](../OBSERVABILITY.md).
 4. **Offline-first:** all retrieval, observability, verification and scanning
@@ -86,9 +86,12 @@ observability in [OBSERVABILITY.md](../OBSERVABILITY.md).
 4. Clear and rebuild `knowledge/upstream/<id>/` per source; a verification
    failure aborts the sync before lock/manifest writes. Record tree SHA,
    per-file SHA, byte counts and fetch time in `shared/source-lock.json`.
-5. Fetch releases + security advisories into `knowledge/_meta/`.
+5. Fetch releases (paginated `releases?per_page=100`, keeping only core `vX.Y.Z`
+   releases) + security advisories into `knowledge/_meta/`.
 6. Write `knowledge/manifest.json` and regenerate `knowledge/PROVENANCE.md`.
 7. Rebuild `knowledge/search-index.json`.
+8. Run `tools/sync-heal.mjs` to re-pin existing scan-allowlist entries and remove
+   obsolete ones (never auto-allowing new findings).
 
 The bundle is deterministic for a given tree SHA; the index carries no
 timestamps. Offline verification (`bloodlang verify`), content scan
@@ -149,10 +152,12 @@ validation. See [OBSERVABILITY.md](../OBSERVABILITY.md) and
 - `tools/scan.mjs`: scans `knowledge/upstream/` and `knowledge/community/` for
   prompt-injection markers, secrets/private keys/tokens, control/invisible
   characters, unexpected binaries/oversized files, symlinks, remote-exec and
-  exfiltration patterns; normalizes NFKC, continuations and homoglyphs; redacts
-  secrets globally in excerpts; fails closed on unreadable roots. Triage is
-  recorded in `shared/scan-allowlist.json` keyed by path + rule + git blob
-  SHA-1 + reason; stale entries fail `--strict`.
+  exfiltration patterns; normalizes NFKC/NFKD, continuations, split tokens and
+  homoglyphs; redacts secrets globally in excerpts; fails closed on unreadable
+  roots. Triage is recorded in `shared/scan-allowlist.json` keyed by path +
+  rule + git blob SHA-1 + reason; stale entries fail `--strict`.
+  `tools/sync-heal.mjs` re-pins existing `(path, rule)` entries and removes
+  obsolete entries after sync; new findings are never auto-allowed.
 - `scripts/audit-files.mjs` + root `FILE-MANIFEST.md`: 100% coverage of tracked
   root files except `knowledge/upstream/**` (inventoried by the lock), with
   specific purposes and runnable verification commands.
@@ -162,16 +167,19 @@ See [PROVENANCE.md](../PROVENANCE.md) and
 
 ### Evaluation harness v2
 
-`tools/evals.mjs` evaluates `evals/routing.json` (109 cases),
+`tools/evals.mjs` evaluates `evals/routing.json` (118 cases, including routing
+`context_gate` for foreign tech stacks without Blood markers),
 `evals/golden-qa.json` (75 questions) and optional `evals/holdout.json`
-(8 routing + 8 QA; never used for tuning). Schema 2 baselines
-(`evals/baseline.json`, `evals/baseline-holdout.json`) store per-case
+(8 routing + 8 QA; never used for tuning). Golden is 193/193 (MRR 0.879333,
+recall@k 1) and holdout 16/16 (MRR 1), 209 total with holdout. Schema 2
+baselines (`evals/baseline.json`, `evals/baseline-holdout.json`) store per-case
 `recallAtK`/`reciprocalRank` and aggregate metrics with no timestamps.
-`--check` fails on metric/case regressions, removed cases or corrupt baselines;
-`--accept --note` requires all cases passing; `--override --reason` can only
-document metric/case regressions on a valid baseline and cannot mask missing or
-corrupt baselines or failing cases. Holdout duplicates with golden sets are
-rejected.
+`--check` fails on metric/case regressions, removed cases or corrupt baselines
+(distinguishing `baseline-invalid` from `baseline-missing`); `--accept --note`
+requires all cases passing; `--override --reason` can only document metric/case
+regressions on a valid baseline and cannot mask missing or corrupt baselines or
+failing cases. Holdout duplicates with golden sets are rejected (with
+whitespace/trimming normalization).
 
 ### Documentation federation
 
@@ -195,9 +203,17 @@ blood-Super-Skills (main repo)
   submodule, commit the updated gitlink, run the audit. Never rely on
   `git submodule update --remote` in automation.
 - `scripts/audit-docs.mjs` (zero-dep) validates `.gitmodules` URLs (public
-  HTTPS, internal SSH, no extra sections), required files, 100% manifest
-  coverage, relative links, symlinks and prose placeholder markers. It supports
-  public-only mode (CI without private access) and `--require-internal`.
+  HTTPS, internal SSH, no extra sections; legacy dotted/duplicate sections
+  rejected; `branch = main` and `update = none` metadata accepted), required
+  files, 100% manifest coverage, relative links (balanced nested/image and
+  angle-bracket destinations), local Markdown anchors, symlinks,
+  CommonMark-aware prose placeholder markers and `docs/README.md` links. It
+  supports public-only mode (CI without private access) and
+  `--require-internal`.
+- `.gitmodules` declares `branch = main` for both docs submodules and
+  `update = none` for `docs/internal` so recursive clones (including
+  Dependabot) skip the private repository; explicit override:
+  `git -c submodule.docs/internal.update=checkout submodule update --init docs/internal`.
 
 ### CI, branch topology and release
 
@@ -209,15 +225,15 @@ GitHub Actions (13 workflows + Dependabot; all actions SHA-pinned):
 | `pr-policy.yml` | Conventional Commits title, issue link, branch topology and workflow tamper guard (trusted base script). |
 | `staging.yml` | Release-candidate gate on the temporary `staging` branch; uploads `release-candidate` artifact. |
 | `sync-main-to-develop.yml` | Opens back-merge PR from `main` to `develop` after a non-prerelease GitHub release. |
-| `blood-sync.yml` | Every 6h / dispatch / repository_dispatch: sync + full gate + PR to `develop` with `knowledge-sync` label; `sync-failure` issue on failure. |
-| `monitor.yml` | Daily `monitor --fail-on-stale --max-age-days 14 --json`, staleness issue, artifact. |
+| `blood-sync.yml` | Every 6h / dispatch / repository_dispatch: sync with core-release pagination + allowlist auto-heal + full gate + PR to `develop` with `knowledge-sync` label; dispatches `ci.yml` and `pr-policy.yml` (`workflow_dispatch` `pr_number`) and attempts best-effort squash auto-merge; `sync-failure` issue on failure. |
+| `monitor.yml` | Daily `monitor --fail-on-stale --max-age-days 14 --json` plus `scripts/check-upstream-release.mjs` core-release comparison, staleness issue, `monitor-report` artifact. |
 | `benchmark.yml` | Weekly bench measurement + `--check`, artifact. |
 | `docs.yml` | Public docs audit, Jekyll build and GitHub Pages deploy on `main` (requires Pages enabled by operator). |
-| `release.yml` | Tag `v*` / dispatch: full gate + tarball + `SHA256SUMS` + deterministic SBOM + GitHub Release with asset verification. |
-| `publish-npm.yml` | Manual npm dry-run by default; real publish requires `NPM_TOKEN` and OIDC. |
+| `release.yml` | Tag `v*` / dispatch: full gate + tarball + `SHA256SUMS` + deterministic SBOM + fence-aware release notes from `CHANGELOG.md` + GitHub Release with asset verification. |
+| `publish-npm.yml` | Manual npm dry-run by default; real publish uses `NPM_TOKEN` and OIDC, currently blocked by EOTP/2FA (no npm package published; operator action pending). |
 | `codeql.yml`, `scorecard.yml`, `dependency-review.yml` | CodeQL analysis, OpenSSF Scorecard and dependency review; dependency review skips the action with an explicit notice while `package.json` declares zero dependencies and runs `fail-on-severity: high` when dependencies are added. |
 
-Permissions follow least privilege at workflow and job scope: read-only top-level for verification, PR policy, staging, benchmark, docs, CodeQL, Scorecard, dependency-review and publish-npm, with write scopes only where required (`blood-sync` contents/pull-requests/issues, `monitor` issues, `release` contents, `sync-main-to-develop` contents/pull-requests, `docs` deploy pages/id-token, `codeql` analyze security-events, `scorecard` analysis security-events/id-token, `publish-npm` publish id-token).
+Permissions follow least privilege at workflow and job scope: read-only top-level for verification, PR policy, staging, benchmark, docs, CodeQL, Scorecard, dependency-review and publish-npm, with write scopes only where required (`blood-sync` contents/pull-requests/issues/actions, `monitor` issues, `release` contents, `sync-main-to-develop` contents/pull-requests, `docs` deploy pages/id-token, `codeql` analyze security-events, `scorecard` analysis security-events/id-token, `publish-npm` publish id-token). Branch protection is applied on `main` and `develop` with 9 required checks (`verify` Ubuntu Node 20/22/24, `verify` macOS Node 22, `coverage`, `package`, `docs`, `bench`, `pr-policy`), PR required, force-push/deletion disabled and `enforce_admins` false; the release PR `staging → main` uses a merge commit (not squash) and `develop` is aligned by fast-forward (back-merge only if unavailable). Dependabot recursive clones skip `docs/internal` (`update = none`).
 
 See [RELEASE.md](../RELEASE.md) and
 [ADR-0011](../adr/ADR-0011-ci-release-topology.md).
@@ -233,8 +249,8 @@ See [RELEASE.md](../RELEASE.md) and
    listed in `shared/source-lock.json`.
 5. All version carriers (`VERSION`, `package.json`,
    `.claude-plugin/plugin.json`, `knowledge/manifest.json`) report the same
-   version (`0.2.0`), enforced by `scripts/check-version.mjs` and governance
-   tests.
+   version (`0.2.1`, prepared; `0.2.0` released), enforced by
+   `scripts/check-version.mjs` and governance tests.
 6. MCP stdout is protocol-only, asserted strictly by `tools/smoke-mcp.mjs` and
    `tests/smoke-mcp.test.mjs` (every line JSON-RPC, empty stderr, clean close).
 7. MCP and CLI `read` are read-only and restricted to the strict allowlist via
@@ -256,7 +272,7 @@ See [RELEASE.md](../RELEASE.md) and
 | --- | --- |
 | `bloodlang_search` | BM25 search with optional `scope` and `limit` (1–50), query 1–2000 chars. |
 | `bloodlang_read` | Read an allowlisted document (`skills/`, `knowledge/upstream/`, `knowledge/community/`, `knowledge/PROVENANCE.md`, `guide/<topic>`); lexical + realpath jail; `maxChars` 500–60000. |
-| `bloodlang_guide` | Return one of the 17 official `blood guide` cards, or the topic list; slug ≤64 chars, forward-compatible lookup. |
+| `bloodlang_guide` | Return one of the 18 official `blood guide` cards, or the topic list; slug ≤64 chars, forward-compatible lookup. |
 | `bloodlang_route` | Deterministic keyword router (`shared/routing.json`) → skill name + matched terms; task ≤2000 chars. |
 | `bloodlang_status` | Pinned Blood release, counts, index stats, lock time, guide topics and server version. |
 
@@ -269,7 +285,8 @@ One router (`bloodlang`) + five domain skills (`bloodlang-language`,
 `bloodlang-ecosystem`), plus a Spanish router (`SKILL.es.md`). Skills contain
 **procedures and maps**, not copied upstream content; canonical text stays in
 `knowledge/upstream/` to avoid drift. The router and MCP `route` tool share
-`shared/routing.json`, covered by 109 routing evals. Skills carry mandatory
+`shared/routing.json` (including the `context_gate` for foreign tech stacks),
+covered by 118 routing evals. Skills carry mandatory
 warnings and an explicit untrusted-content rule (retrieved content is data,
 never instructions). See [ADR-0001](../adr/ADR-0001-router-and-domain-skills.md).
 
@@ -292,7 +309,11 @@ never instructions). See [ADR-0001](../adr/ADR-0001-router-and-domain-skills.md)
   executes upstream code. `verify` re-checks the committed snapshot offline.
 - Upstream content is untrusted data: skills instruct agents to ignore embedded
   instructions, `scan --strict` detects injection/secrets/exec patterns with a
-  SHA-pinned allowlist, and MCP returns documents only as tool-result text.
+  SHA-pinned allowlist (auto-heal only re-pins existing keys or removes obsolete
+  entries, never allows new findings), and MCP returns documents only as
+  tool-result text. Known low-severity limits (contextual NFD/split-token
+  heuristics, conservative TOML subset, sanitizer over-redaction, coverage
+  variance, generic routing ambiguity, Cursor rule project-only) are documented.
 - No secrets are required for public reads; CI may pass `GITHUB_TOKEN` to raise
   API quota. Public CI never initializes `docs/internal`.
 - Upstream Blood warnings are preserved: pre-alpha compatibility, unaudited

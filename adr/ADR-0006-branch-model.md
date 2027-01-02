@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted — 2026-12-31
+accepted — 2026-12-31 (amended 2027-01-02)
 
 ## Context
 
@@ -24,24 +24,34 @@ Adopt this topology:
   release candidate. It never receives feature commits; CI runs the full
   release-candidate gate and uploads a `release-candidate` artifact.
 - `main` receives only `develop`, `staging` or `hotfix/*` PRs and is the branch
-  from which releases are tagged.
-- After a release, `main` is back-merged into `develop` via an automated PR.
+  from which releases are tagged. The release PR `staging → main` is merged with
+  a **merge commit (not squash)** so `main` contains the full `develop` history.
+- After a release, `develop` is aligned to `main` by fast-forward; only when
+  fast-forward is unavailable does `sync-main-to-develop.yml` open a back-merge
+  PR `main → develop`.
+- The `enerBydev/MySuperSkills` aggregator submodule (path `blood-Super-Skills`)
+  tracks branch `main` pinned to the release commit, not `develop`.
 - PR titles follow Conventional Commits and bodies link an issue
   (`Closes #N`/`Refs #N`) except for bot PRs, which may omit the issue link but
   must follow topology.
 - PR policy is enforced by `pr-policy.yml` / `scripts/check-pr-policy.mjs`
-  (title, issue link, topology, workflow tamper guard) with real-git bootstrap
-  simulations in tests. Branch protection (required checks, no direct
-  push/force-push/deletion) is applied by the operator/orchestrator with
-  recorded evidence; exact check names are listed in [RELEASE.md](../RELEASE.md).
+  (title, issue link, topology, workflow tamper guard, `workflow_dispatch`
+  `pr_number` mode for bot-created PRs, realpath main-module guard) with
+  real-git bootstrap simulations in tests. Branch protection is applied on
+  `main` and `develop` with 9 required checks (`verify` Ubuntu Node 20/22/24,
+  `verify` macOS Node 22, `coverage`, `package`, `docs`, `bench`, `pr-policy`),
+  pull request required, force-push/deletion disabled and `enforce_admins`
+  false; `release-candidate` applies on the temporary `staging` branch and
+  `create-backmerge-pr` covers the fallback back-merge. Exact check names are
+  listed in [RELEASE.md](../RELEASE.md).
 
 ## Consequences
 
 - Release candidates are reproducible and separate from ongoing development.
 - Feature work never targets `main` or `staging`.
 - Policy scripts, tests and CI enforce the branch rules on every PR; branch
-  protection/rulesets remain an operator action with recorded evidence (workflows
-  cannot change repository settings).
+  protection on `main`/`develop` is applied and recorded as release evidence
+  (workflows cannot change repository settings themselves).
 - Docs repos use `main` as their target for docs PRs; docs changes are merged
   before the main gitlink pin.
 - The temporary `staging` gate (`staging.yml`, job `release-candidate`) uploads
