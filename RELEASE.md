@@ -5,9 +5,9 @@ rollback for Blood Super Skills. Current version: **`0.2.1`** (`CHANGELOG.md`
 section `## [0.2.1] - 2027-01-02`), **released** on GitHub on 2027-01-02:
 tag/release `v0.2.1` on merge commit `3c4bcec`, release run `53292697572`
 success, published 2027-01-02T11:47:04Z with verified assets and
-`main == develop == 3c4bcec`. The previous release **`v0.2.0`** is historical
-(tag/release on `0e76912`, release run `53226615584`); see "Current release
-state" below. npm remains **not published** (EOTP/2FA blocker, package 404).
+`main == develop == 3c4bcec`. The previous release **`v0.2.0`** (version date 2027-01-01; published
+2027-01-02) is historical (tag/release on `0e76912`, release run `53226615584`);
+see "Current release state" below. npm remains **not published** (EOTP/2FA blocker, package 404).
 
 ## 1. Versioning
 
@@ -151,9 +151,10 @@ the tag detached; permissions `contents: write`; runs:
    compares sha256 against freshly generated artifacts, then runs
    `sha256sum -c SHA256SUMS`.
 
-Published `v0.2.0` historical evidence: tag/release on `0e76912` (PR #28 squash),
-release run `53226615584` success, assets tarball 4,482,727 B, `SHA256SUMS`
-196 B and SBOM 104,752 B.
+Published `v0.2.0` historical evidence (version date 2027-01-01; published
+2027-01-02T01:03:17Z): tag/release on `0e76912` (PR #28 squash), release run
+`53226615584` success, assets tarball 4,482,727 B, `SHA256SUMS` 196 B and
+SBOM 104,752 B.
 
 Published `v0.2.1` evidence: annotated tag `v0.2.1` (tag object
 `73aee697aa283f2fb2a67a467423d43a4cbafe7a`) points to merge commit
@@ -163,8 +164,9 @@ https://github.com/enerBydev/blood-Super-Skills/releases/tag/v0.2.1. Assets:
 `blood-super-skills-0.2.1.tgz` (4,805,458 B, SHA256
 `f6e53f30123e7b1b7a8c2235290764dc2d6549943a50b1d67f9751eaccbd9e42`),
 `SHA256SUMS` (196 B, SHA256
-`c97fb326da8b3a2054e485304fb8a99d9ace6dc2cf1ee6cde846229fcd0d15c7`) and
-`blood-super-skills-0.2.1.sbom.json` (111,226 B); `sha256sum -c` OK. Staging
+`5f07dae6da9b18304c45d8de393bd9d38392e0dc5525c39629b0a28063e174e8`) and
+`blood-super-skills-0.2.1.sbom.json` (111,226 B, SHA256
+`c97fb326da8b3a2054e485304fb8a99d9ace6dc2cf1ee6cde846229fcd0d15c7`); `sha256sum -c` OK. Staging
 run `53292222963` succeeded and the `staging` branch was deleted afterwards.
 Docs public PR #5 merge `8c919a3e7aa42df205b1dcedc801d343db942cbd` and docs
 internal PR #5 merge `3fc8498e32c9be3324d4143d316dee62f72bee82` are pinned in
@@ -268,7 +270,7 @@ Documentation lives in two submodules: `docs/public` (HTTPS, public) and
 - [x] Full gate green locally (402 tests with both docs submodules; 389+13 without; 395+7 public-only; coverage thresholds 90/80/92; eval --check --holdout 209/209; verify 525/525; scan --strict 526/7/0/0; audit:files 126/126; docs audit; package smoke; check-version --tag v0.2.1).
 - [x] `VERSION`, `package.json`, `.claude-plugin/plugin.json`, `knowledge/manifest.json` all `0.2.1`; `CHANGELOG.md` has `## [0.2.1] - 2027-01-02` and non-empty `[Unreleased]`.
 - [x] Docs public/internal synchronized to 0.2.1 reality with 100% manifests; docs public PR #5 merge `8c919a3` and internal PR #5 merge `3fc8498` pinned.
-- [x] `v0.2.0` historical release evidence recorded (tag `0e76912`, run `53226615584`, assets, Pages HTTP 200, branch protection 9 checks, back-merge PR #29 `c80cb08`, aggregator `7b2a758` on `develop` pre-policy).
+- [x] `v0.2.0` historical release (version date 2027-01-01; published 2027-01-02) evidence recorded (tag `0e76912`, run `53226615584`, assets, Pages HTTP 200, branch protection 9 checks, back-merge PR #29 `c80cb08`, aggregator `7b2a758` on `develop` pre-policy).
 - [x] Independent evaluation/release review completed and release PR #41 merged with merge commit `3c4bcec` (label `policy-change` applied for the workflow modification; `pr-policy` passed).
 - [x] Operator/orchestrator: docs PRs merged and gitlinks pinned; `staging` created and `release-candidate` verified (run `53292222963` success); release PR merged to `main` with merge commit `3c4bcec`; tag `v0.2.1` pushed; `release.yml` run `53292697572` success; assets/SBOM verified (`sha256sum -c` OK); `develop` aligned to `main` by fast-forward (`main == develop == 3c4bcec`, CI run `53292659155` success); `staging` deleted.
 - [x] Operator/orchestrator: aggregator submodule `blood-Super-Skills` updated on branch `main` at commit `eb11cd5` pinned to `3c4bcec`; Dependabot recursive-clone behavior verified live on `main` (run `53292658331` success, PR #42 opened; `npm_and_yarn` run `53292658412` success).
@@ -285,9 +287,9 @@ Documentation lives in two submodules: `docs/public` (HTTPS, public) and
   `blood-super-skills-0.2.1.tgz` (4,805,458 B, SHA256
   `f6e53f30123e7b1b7a8c2235290764dc2d6549943a50b1d67f9751eaccbd9e42`),
   `SHA256SUMS` (196 B, SHA256
-  `c97fb326da8b3a2054e485304fb8a99d9ace6dc2cf1ee6cde846229fcd0d15c7`) and
-  `blood-super-skills-0.2.1.sbom.json` (111,226 B), verified with
-  `sha256sum -c` OK. `main == develop == 3c4bcec` (fast-forward alignment;
+  `5f07dae6da9b18304c45d8de393bd9d38392e0dc5525c39629b0a28063e174e8`) and
+  `blood-super-skills-0.2.1.sbom.json` (111,226 B, SHA256
+  `c97fb326da8b3a2054e485304fb8a99d9ace6dc2cf1ee6cde846229fcd0d15c7`), verified with `sha256sum -c` OK. `main == develop == 3c4bcec` (fast-forward alignment;
   `develop` push CI run `53292659155` success); staging run `53292222963`
   success and the `staging` branch deleted; docs public PR #5 merge `8c919a3`
   and internal PR #5 merge `3fc8498` pinned; Pages HTTP 200 (docs run
@@ -306,8 +308,8 @@ Documentation lives in two submodules: `docs/public` (HTTPS, public) and
   opened (updates `.github/workflows/docs.yml`, 3 additions / 3 deletions);
   `npm_and_yarn` run `53292658412` success; `.gitmodules` keeps `update = none`
   on `docs/internal`.
-- **Historical release:** `v0.2.0` tag/release on `0e76912` (release run
-  `53226615584`), assets `blood-super-skills-0.2.0.tgz` (4,482,727 B),
+- **Historical release (version date 2027-01-01; published 2027-01-02):**
+  `v0.2.0` tag/release on `0e76912` (release run `53226615584`), assets `blood-super-skills-0.2.0.tgz` (4,482,727 B),
   `SHA256SUMS` (196 B), `blood-super-skills-0.2.0.sbom.json` (104,752 B); Pages
   HTTP 200 (docs run `53226579848`); back-merge PR #29 `c80cb08`.
 - **Not available / pending operator action:** no npm package has been

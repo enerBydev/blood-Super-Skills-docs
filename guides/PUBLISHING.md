@@ -119,7 +119,8 @@ release event, but no back-merge was needed since `main == develop`.
    release-candidate gate, producing the `release-candidate` artifact.
 3. Ensure `VERSION`, `package.json#version`, `.claude-plugin/plugin.json#version`
    and `knowledge/manifest.json#bundleVersion` are `0.2.1` (released on
-   2027-01-02; `v0.2.0` was the historical previous release).
+   2027-01-02; `v0.2.0` was the historical previous release, version date
+   2027-01-01, published 2027-01-02).
 4. `CHANGELOG.md` has `## [0.2.1] - 2027-01-02` (Keep a Changelog), preserved
    `0.2.0`/`0.1.0` history and a non-empty `[Unreleased]` section.
 5. Merge the release PR into `main` with a **merge commit (not squash)**. Tag
