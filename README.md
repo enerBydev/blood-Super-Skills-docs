@@ -10,6 +10,26 @@ main repository. Every public document has one home; internal engineering
 program documents live in the separate private repository
 `enerBydev/blood-Super-Skills-docs-internal`.
 
+## Cloning
+
+Recursive clones fetch the public documentation without requiring private
+credentials:
+
+```bash
+git clone --recurse-submodules https://github.com/enerBydev/blood-Super-Skills.git
+git submodule update --init --recursive   # existing checkout
+```
+
+The optional private documentation repository is skipped by default: the main
+repository's `.gitmodules` sets `update = none` for it, so recursive clones
+(including automated shallow clones) only initialize `docs/public` and leave the
+superproject clean. A plain clone can initialize public documentation explicitly
+with:
+
+```bash
+git submodule update --init docs/public
+```
+
 ## Status at a glance
 
 - **Skill/bundle version:** `0.2.0` (`VERSION`, `package.json`, `.claude-plugin/plugin.json`, `knowledge/manifest.json#bundleVersion`).

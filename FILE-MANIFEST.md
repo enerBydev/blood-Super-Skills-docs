@@ -6,7 +6,7 @@ here, including this manifest.
 
 | File | Purpose |
 | --- | --- |
-| `README.md` | Repository overview, v0.2.0 status summary, document index, ADR index, warnings and rules. |
+| `README.md` | Repository overview, cloning/update instructions, v0.2.0 status summary, document index, ADR index, warnings and rules. |
 | `FILE-MANIFEST.md` | Complete inventory of repository files. |
 | `REQUIREMENTS.md` | Functional and non-functional requirements with verification and implemented 0.2.0 status. |
 | `API.md` | CLI commands, flags, bounds, exit codes and MCP stdio tools/JSON-RPC contract. |
@@ -16,7 +16,7 @@ here, including this manifest.
 | `PROVENANCE.md` | Source snapshot, lock guarantees, verify, scan allowlist, untrusted-content policy and manifest audit. |
 | `RELEASE.md` | Versioning, branch promotion, CI required checks, release workflow artifacts, npm policy, Pages and release state. |
 | `architecture/ARCHITECTURE.md` | Architecture goals, layers, data flows, observability, security gates, CI matrix, docs federation and invariants. |
-| `guides/OFFLINE-INSTALL.md` | Offline and air-gapped installation, MCP setup and offline verification. |
+| `guides/OFFLINE-INSTALL.md` | Offline and air-gapped installation, recursive clone note, MCP setup and offline verification. |
 | `guides/PUBLISHING.md` | Publishing, automation permissions, Pages, branch protection, submodule registration and release flow. |
 | `reference/SKILL-VERSIONING.md` | Versioning, pins, eval baseline schema 2, update automation and rollback semantics. |
 | `adr/README.md` | Architecture Decision Record index and format. |

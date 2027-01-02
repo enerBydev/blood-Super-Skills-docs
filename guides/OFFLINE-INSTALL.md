@@ -5,13 +5,18 @@ The skill is designed to run fully offline once the folder or tarball is copied.
 ## 1. On a connected machine
 
 ```bash
-git clone https://github.com/enerBydev/blood-Super-Skills.git blood-super-skill
+git clone --recurse-submodules https://github.com/enerBydev/blood-Super-Skills.git blood-super-skill
 cd blood-super-skill
-git submodule update --init docs/public   # optional: public docs for docs:audit:public
+# A plain clone can initialize public docs explicitly instead:
+# git submodule update --init docs/public
 npm test                                  # optional: verify (no network used)
 cd ..
 tar --exclude='blood-super-skill/docs/internal' -czf blood-super-skill.tar.gz blood-super-skill
 ```
+
+Recursive clones skip the optional private documentation submodule by default
+(`update = none` in the main repository's `.gitmodules`), so no private
+credentials are required and the checkout stays clean.
 
 The repository ships the complete `knowledge/` bundle and
 `knowledge/search-index.json`; there are **no npm dependencies**, so no
